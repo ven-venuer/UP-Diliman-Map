@@ -4,7 +4,10 @@
 
 A 1:1 low-poly 3D campus map of the **University of the Philippines Diliman**, built with Three.js, Vite, and OpenStreetMap.
 
-**[Launch Live Map →](https://up-diliman-map.vercel.app/)**
+[![Launch Live Map](https://img.shields.io/badge/Launch_Live_Map-up--diliman--map.vercel.app-7B1113?style=for-the-badge&logo=vercel&logoColor=white)](https://up-diliman-map.vercel.app/)
+[![Three.js](https://img.shields.io/badge/Three.js-0.170-18181B?style=for-the-badge&logo=threedotjs&logoColor=white)](https://threejs.org/)
+[![Vite](https://img.shields.io/badge/Vite-6.0-014421?style=for-the-badge&logo=vite&logoColor=white)](https://vitejs.dev/)
+[![OpenStreetMap](https://img.shields.io/badge/OpenStreetMap-Data-014421?style=for-the-badge&logo=openstreetmap&logoColor=white)](https://www.openstreetmap.org/)
 
 ## Features
 
