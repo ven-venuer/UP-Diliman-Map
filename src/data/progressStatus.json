@@ -1,0 +1,273 @@
+{
+  "updatedAt": "2026-11-29",
+  "project": "UP Diliman 1:1 Interactive 3D Map",
+  "infrastructure": [
+    {
+      "id": "roads",
+      "name": "Road Network & Markings",
+      "status": "complete",
+      "notes": "2,152 OSM roads rendered with terrain draping, Science Complex & Acad Oval lane markings, crosswalks, and yellow-black curbs."
+    },
+    {
+      "id": "sidewalks_curbs",
+      "name": "Raised Sidewalks & Curbs",
+      "status": "complete",
+      "notes": "3D extruded concrete sidewalks raised above asphalt with intersection & parking apron curb cuts."
+    },
+    {
+      "id": "parking_lots",
+      "name": "Campus Parking Lots",
+      "status": "complete",
+      "notes": "All 94 OSM parking lots with 3D perimeter curbs and inset white parking stall lines."
+    },
+    {
+      "id": "terrain_floor",
+      "name": "Realistic Campus Terrain & Ground",
+      "status": "complete",
+      "notes": "Tropical meadow/soil grass palette (#5a7946), organic patches, muted concrete aprons, and procedural micro-grain bumpMap."
+    },
+    {
+      "id": "vegetation",
+      "name": "Trees, Hedges & Landscaping",
+      "status": "in_progress",
+      "notes": "Oval Acacia canopy trees and courtyard planters placed; sector-by-sector canopy density & species audit ongoing."
+    }
+  ],
+  "buildings": [
+    {
+      "id": "ic-teaching",
+      "aliases": ["ic"],
+      "osmId": "rel-8092763",
+      "name": "Institute of Chemistry — Teaching",
+      "region": "Science Complex",
+      "status": "verified",
+      "notes": "8K SV verified: West gable seal, main chevron lobby + 9x3 conservatory window, barrel-vault domes."
+    },
+    {
+      "id": "osm-rel-1748585",
+      "aliases": ["ichem-research"],
+      "osmId": "rel-1748585",
+      "name": "Institute of Chemistry — Research Wing",
+      "region": "Science Complex",
+      "status": "verified",
+      "notes": "8K SV verified: matched West gable signage, louvers, and research wing massing."
+    },
+    {
+      "id": "im-mban",
+      "aliases": ["immban"],
+      "osmId": "way-117163464",
+      "name": "Institute of Mathematics — MBAN",
+      "region": "Science Complex",
+      "status": "verified",
+      "notes": "8K SV + aerial verified: grounded corner piers and sea-green pitched/hipped roof crown."
+    },
+    {
+      "id": "nip",
+      "osmId": "way-98329030",
+      "name": "National Institute of Physics",
+      "region": "Science Complex",
+      "status": "verified",
+      "notes": "8K SV verified: tapered sloped berm embankments, retaining wall sconces, flush road landings."
+    },
+    {
+      "id": "imath",
+      "osmId": "way-40671090",
+      "name": "Institute of Mathematics",
+      "region": "Science Complex",
+      "status": "verified",
+      "notes": "8K SV verified: concrete colonnade, clean courtyards, and parking apron clearances."
+    },
+    {
+      "id": "osm-way-31489496",
+      "aliases": ["cslib"],
+      "osmId": "way-31489496",
+      "name": "College of Science Library & Administration",
+      "region": "Science Complex",
+      "status": "verified",
+      "notes": "8K SV verified: due-West brutalist portal, recessed vestibule, DBP ATM, north ramp, sea-green octagonal roof."
+    },
+    {
+      "id": "palma-hall",
+      "aliases": ["palma"],
+      "osmId": "rel-19435339",
+      "name": "Palma Hall (CSSP)",
+      "region": "Academic Oval",
+      "status": "verified",
+      "notes": "Complete stylized game-art overhaul matching reference proportions & OSM/DEM: 3-tier nested portico w/ PALMA HALL sign, 25 bullnose AS steps & silver rails, 12-fin Brise-Soleil & fine brick towers, deep 22/9-bay shaded wings, baked-AO textures & subsurface instanced foliage."
+    },
+    {
+      "id": "pavilion-1",
+      "osmId": "way-40671359",
+      "name": "Palma Hall Pavilion 1",
+      "region": "Academic Oval",
+      "status": "verified",
+      "notes": "13-photo perimeter verified: 3-story Roces facade with AC units, outdoor stairs & terracotta/stone retaining wall, 3-part Cesar Concio South end with 2 stacked window boxes."
+    },
+    {
+      "id": "osm-way-40671346",
+      "aliases": ["pavilion-2"],
+      "osmId": "way-40671346",
+      "name": "Palma Hall Pavilion 2",
+      "region": "Academic Oval",
+      "status": "verified",
+      "notes": "13-photo perimeter verified: 2-story concrete wing, cantilevered flat roof, 3-part Cesar Concio South end with ramp, CSSP blue sign, brick panel, protruding window box & 3 fins."
+    },
+    {
+      "id": "osm-way-40671349",
+      "aliases": ["pavilion-3"],
+      "osmId": "way-40671349",
+      "name": "Palma Hall Pavilion 3",
+      "region": "Academic Oval",
+      "status": "verified",
+      "notes": "13-photo perimeter verified: 2-story concrete wing, cantilevered flat roof, 3-part Cesar Concio South end with ramp, brick panel, protruding window box & 3 stairwell fins."
+    },
+    {
+      "id": "osm-way-40671350",
+      "aliases": ["pavilion-4"],
+      "osmId": "way-40671350",
+      "name": "Palma Hall Pavilion 4",
+      "region": "Academic Oval",
+      "status": "verified",
+      "notes": "13-photo perimeter verified: 2-story concrete wing, 3-part Cesar Concio South end, arched entry canopy, and Quirino Ave curved green corrugated sidewalk walkway."
+    },
+    {
+      "id": "melchor-hall",
+      "osmId": "way-1332806907",
+      "name": "Melchor Hall (College of Engineering)",
+      "region": "Academic Oval",
+      "status": "needs_audit",
+      "notes": "Custom landmark built; awaits 8K corner Street View verification."
+    },
+    {
+      "id": "malcolm-hall",
+      "osmId": "way-20283619",
+      "name": "Malcolm Hall (College of Law)",
+      "region": "Academic Oval",
+      "status": "verified",
+      "notes": "1:1 stylized overhaul matching 5a5c1f69/5d9c2024 & OSM U-footprint: [1 punched transition + 5 X-lattice arched bays] per wing w/ paired Floor-3 attic colonnade & rafter eaves, flush rusticated terracotta-portal portico w/ 2nd-floor balustrade & lunette, North crosswalk approach, bollards, UP Law sign, banner lamp & right-plaza tropical palms."
+    },
+    {
+      "id": "quezon-hall",
+      "osmId": "way-27261906",
+      "name": "Quezon Hall & Oblation Plaza",
+      "region": "Academic Oval",
+      "status": "verified",
+      "notes": "Complete stylized low-poly revamp matching 7b9a2ef8/e6a9a455/39a8d923 & OSM footprint: Nakpil coffered peristyle w/ 3x3 attic vents, 8 columns, cantilevered curved skybridge + UP seal, N-wing vertical fins, stacked-boulder Oblation crag & bronze figure, waving PH/UP flags, 14 parabolic fountain arcs, trellis towers & sleek D-roundabout curb."
+    },
+    {
+      "id": "gonzales-hall",
+      "osmId": "way-20283525",
+      "name": "Gonzalez Hall (UP Main Library)",
+      "region": "Academic Oval",
+      "status": "verified",
+      "notes": "Verified in 16:9 & centered: 1:1 square West portico (4 cylindrical columns, full-height gridded glass, rose marble door & bronze UP Seal, 6 attic vents, crisp GONZALEZ HALL serif relief, 10 maroon steps w/ planter cheek walls), 3-bay double-height wings, Bulwagan ng Dangal, East baluster terrace, sheds & centered Upsilon Promenade."
+    },
+    {
+      "id": "benitez-hall",
+      "osmId": "way-30605394",
+      "name": "Benitez Hall (College of Education)",
+      "region": "Academic Oval",
+      "status": "verified",
+      "notes": "8K Roxas Ave verified: deep maroon plinth, arched gallery spandrels w/ X-lattice balustrades, rusticated classical portico & carved serif frieze."
+    },
+    {
+      "id": "vargas-museum",
+      "osmId": "way-29252614",
+      "name": "Jorge B. Vargas Museum",
+      "region": "Academic Oval",
+      "status": "needs_audit",
+      "notes": "Custom landmark built; awaits 8K Street View audit."
+    },
+    {
+      "id": "vinzons-hall",
+      "osmId": "way-97654153",
+      "name": "Vinzons Hall (Student Center)",
+      "region": "Academic Oval",
+      "status": "needs_audit",
+      "notes": "Custom landmark built; awaits 8K Street View audit."
+    },
+    {
+      "id": "university-theater",
+      "osmId": "way-69033169",
+      "name": "University Theater (Villamor Hall)",
+      "region": "Academic Oval",
+      "status": "needs_audit",
+      "notes": "Custom landmark built; awaits 8K Street View audit."
+    },
+    {
+      "id": "parish-holy-sacrifice",
+      "osmId": "way-27835917",
+      "name": "Parish of the Holy Sacrifice (UP Chapel)",
+      "region": "North Campus",
+      "status": "needs_audit",
+      "notes": "Custom landmark built; awaits 8K Street View audit."
+    },
+    {
+      "id": "carillon",
+      "osmId": "way-102676442",
+      "name": "UP Carillon Tower",
+      "region": "Academic Oval",
+      "status": "needs_audit",
+      "notes": "Custom landmark built; awaits 8K Street View audit."
+    },
+    {
+      "id": "ice",
+      "osmId": "way-183246491",
+      "name": "Institute of Civil Engineering",
+      "region": "Science Complex",
+      "status": "needs_audit",
+      "notes": "Custom landmark built; awaits 8K Street View audit."
+    },
+    {
+      "id": "dmmme",
+      "osmId": "way-117163465",
+      "name": "Dept. of Mining, Metallurgical & Materials Engg.",
+      "region": "Science Complex",
+      "status": "needs_audit",
+      "notes": "Custom landmark built; awaits 8K Street View audit."
+    },
+    {
+      "id": "nigs",
+      "osmId": "rel-6058407",
+      "name": "National Institute of Geological Sciences",
+      "region": "Science Complex",
+      "status": "needs_audit",
+      "notes": "Custom landmark built; awaits 8K Street View audit."
+    },
+    {
+      "id": "nimbb",
+      "osmId": "way-567795777",
+      "name": "National Institute of Molecular Biology & Biotechnology",
+      "region": "Science Complex",
+      "status": "needs_audit",
+      "notes": "Custom landmark built; awaits 8K Street View audit."
+    },
+    {
+      "id": "osm-way-300590561",
+      "aliases": ["csadmin"],
+      "osmId": "way-300590561",
+      "name": "College of Science Administration Building",
+      "region": "Science Complex",
+      "status": "needs_audit",
+      "notes": "Shares CSLibrary template; awaits dedicated 8K Street View audit."
+    },
+    {
+      "id": "osm-way-209304069",
+      "aliases": ["grandstand"],
+      "osmId": "way-209304069",
+      "name": "UP Grandstand",
+      "region": "Academic Oval",
+      "status": "verified",
+      "notes": "8K & Sunken Garden verified: Froilan Hong A-frame stage, hipped clay roof, East brick flagpole plaza, terracotta rim benches, carts & Oval waiting sheds."
+    },
+    {
+      "id": "dilimall",
+      "osmId": null,
+      "fallbackCenter": [16.17, -62.88],
+      "name": "DiliMall (UP Shopping Center)",
+      "region": "North Campus",
+      "status": "needs_audit",
+      "notes": "Custom landmark built (procedural box center); awaits 8K Street View audit."
+    }
+  ]
+}

@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>UP Diliman 3D Map — 2D Progress Tracker</title>
+<style>
+  :root {
+    --bg: #0b1116;
+    --panel: #111921;
+    --border: #1e2b37;
+    --text: #e6edf3;
+    --muted: #8b9bb0;
+    --verified: #10b981;
+    --audit: #f59e0b;
+    --placeholder: #475569;
+    --road: #2c3846;
+    --parking: #38bdf8;
+    --park: #183424;
+    --water: #173a5e;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    background: var(--bg); color: var(--text);
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    overflow: hidden;
+  }
+  .layout {
+    display: grid;
+    grid-template-columns: 350px 1fr;
+    width: 100vw; height: 100vh;
+  }
+  .sidebar {
+    background: var(--panel);
+    border-right: 1px solid var(--border);
+    display: flex; flex-direction: column;
+    overflow: hidden;
+  }
+  .header {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .header h1 {
+    margin: 0; font-size: 15px; font-weight: 700; letter-spacing: 0.2px;
+  }
+  .header p {
+    margin: 4px 0 0; font-size: 11px; color: var(--muted);
+  }
+  .section {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .section-title {
+    font-size: 11px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.6px; color: var(--muted); margin-bottom: 8px;
+  }
+  .stat-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+    margin-bottom: 10px;
+  }
+  .stat-card {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid var(--border);
+    border-radius: 6px; padding: 7px 8px; cursor: pointer;
+  }
+  .stat-card.inactive { opacity: 0.45; }
+  .stat-num { font-size: 17px; font-weight: 700; line-height: 1.1; }
+  .stat-lbl { font-size: 10px; color: var(--muted); margin-top: 2px; }
+  .bar-track {
+    height: 8px; border-radius: 99px; background: #1e293b;
+    overflow: hidden; display: flex;
+  }
+  .bar-verified { background: var(--verified); }
+  .bar-audit { background: var(--audit); }
+  .infra-list { display: flex; flex-direction: column; gap: 6px; }
+  .infra-item {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 12px; gap: 8px;
+  }
+  .pill {
+    font-size: 10px; font-weight: 700; padding: 2px 7px;
+    border-radius: 99px; text-transform: uppercase; letter-spacing: 0.3px;
+    white-space: nowrap;
+  }
+  .pill.complete, .pill.verified { background: rgba(16,185,129,0.16); color: #34d399; border: 1px solid rgba(16,185,129,0.35); }
+  .pill.in_progress, .pill.needs_audit { background: rgba(245,158,11,0.16); color: #fbbf24; border: 1px solid rgba(245,158,11,0.35); }
+  .pill.pending, .pill.placeholder { background: rgba(148,163,184,0.14); color: #94a3b8; border: 1px solid rgba(148,163,184,0.28); }
+  .controls {
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .search-input {
+    width: 100%; background: #0d141b; color: var(--text);
+    border: 1px solid var(--border); border-radius: 6px;
+    padding: 7px 10px; font-size: 12px; outline: none;
+  }
+  .search-input:focus { border-color: #38bdf8; }
+  .toggles {
+    display: flex; flex-wrap: wrap; gap: 10px; font-size: 11px; color: var(--muted);
+  }
+  .toggles label { display: flex; align-items: center; gap: 4px; cursor: pointer; }
+  .bldg-list {
+    flex: 1; overflow-y: auto; padding: 8px 12px;
+    display: flex; flex-direction: column; gap: 5px;
+  }
+  .bldg-row {
+    background: rgba(255,255,255,0.02);
+    border: 1px solid transparent; border-radius: 6px;
+    padding: 7px 9px; cursor: pointer;
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  }
+  .bldg-row:hover { background: rgba(255,255,255,0.05); border-color: var(--border); }
+  .bldg-row.selected { background: rgba(56,189,248,0.10); border-color: rgba(56,189,248,0.45); }
+  .bldg-name { font-size: 12px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bldg-sub { font-size: 10px; color: var(--muted); margin-top: 2px; }
+  .map-wrap { position: relative; width: 100%; height: 100%; background: #080d11; }
+  canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+  canvas:active { cursor: grabbing; }
+  .toolbar {
+    position: absolute; top: 12px; left: 12px;
+    display: flex; gap: 6px; align-items: center;
+  }
+  .btn {
+    background: rgba(17,25,33,0.92); color: var(--text);
+    border: 1px solid var(--border); border-radius: 6px;
+    padding: 6px 10px; font-size: 11px; font-weight: 600; cursor: pointer;
+    text-decoration: none;
+  }
+  .btn:hover { border-color: #38bdf8; }
+  .legend {
+    position: absolute; bottom: 12px; left: 12px;
+    background: rgba(17,25,33,0.92); border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px 12px;
+    display: flex; flex-wrap: wrap; gap: 12px; font-size: 11px;
+  }
+  .leg-item { display: flex; align-items: center; gap: 6px; }
+  .dot { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+  .detail-card {
+    position: absolute; top: 12px; right: 12px; width: 300px;
+    background: rgba(17,25,33,0.96); border: 1px solid var(--border);
+    border-radius: 8px; padding: 12px 14px; display: none;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.45);
+  }
+  .detail-card h3 { margin: 0 0 6px; font-size: 14px; }
+  .detail-meta { font-size: 11px; color: var(--muted); margin-bottom: 8px; }
+  .detail-notes { font-size: 12px; line-height: 1.45; margin-bottom: 10px; color: #cbd5e1; }
+  .detail-actions { display: flex; gap: 8px; align-items: center; }
+  .btn-primary {
+    background: #0284c7; border-color: #38bdf8; color: #fff;
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="header">
+      <h1>UP Diliman 2D Build Tracker</h1>
+      <p id="subtitle">Loading campus OSM &amp; build telemetry...</p>
+    </div>
+
+    <div class="section">
+      <div class="section-title">Building Audit Coverage</div>
+      <div class="stat-grid">
+        <div class="stat-card" data-filter="verified" title="Toggle Verified 1:1">
+          <div class="stat-num" id="cnt-verified" style="color:var(--verified)">0</div>
+          <div class="stat-lbl">Verified 1:1</div>
+        </div>
+        <div class="stat-card" data-filter="needs_audit" title="Toggle Needs Audit">
+          <div class="stat-num" id="cnt-audit" style="color:var(--audit)">0</div>
+          <div class="stat-lbl">Needs Audit</div>
+        </div>
+        <div class="stat-card" data-filter="placeholder" title="Toggle Placeholders">
+          <div class="stat-num" id="cnt-placeholder" style="color:#94a3b8">0</div>
+          <div class="stat-lbl">Placeholder</div>
+        </div>
+      </div>
+      <div class="bar-track">
+        <div class="bar-verified" id="bar-verified" style="width:0%"></div>
+        <div class="bar-audit" id="bar-audit" style="width:0%"></div>
+      </div>
+      <div id="pct-summary" style="font-size:11px;color:var(--muted);margin-top:6px;"></div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">Campus Infrastructure Layers</div>
+      <div class="infra-list" id="infra-list"></div>
+    </div>
+
+    <div class="section controls">
+      <input id="search" class="search-input" type="text" placeholder="Search building name, ID, or region..." />
+      <div class="toggles">
+        <label><input type="checkbox" id="chk-roads" checked /> Roads (2,152)</label>
+        <label><input type="checkbox" id="chk-parkings" checked /> Parkings (94)</label>
+        <label><input type="checkbox" id="chk-parks" checked /> Parks &amp; Water</label>
+        <label><input type="checkbox" id="chk-placeholders" checked /> Placeholders</label>
+      </div>
+    </div>
+
+    <div class="bldg-list" id="bldg-list"></div>
+  </aside>
+
+  <main class="map-wrap">
+    <canvas id="map"></canvas>
+
+    <div class="toolbar">
+      <button class="btn" id="btn-fit-core">Focus Academic Oval &amp; Science</button>
+      <button class="btn" id="btn-fit-all">Fit Whole Campus</button>
+    </div>
+
+    <div class="detail-card" id="detail-card">
+      <h3 id="d-name">-</h3>
+      <div class="detail-meta" id="d-meta">-</div>
+      <div class="detail-notes" id="d-notes">-</div>
+      <div class="detail-actions">
+        <a class="btn btn-primary" id="d-view-3d" href="#" target="_blank" rel="noopener">View in 3D Map</a>
+        <button class="btn" id="d-close">Close</button>
+      </div>
+    </div>
+
+    <div class="legend">
+      <div class="leg-item"><span class="dot" style="background:var(--verified)"></span>Verified 1:1</div>
+      <div class="leg-item"><span class="dot" style="background:var(--audit)"></span>Custom / Needs Audit</div>
+      <div class="leg-item"><span class="dot" style="background:var(--placeholder)"></span>Placeholder</div>
+      <div class="leg-item"><span class="dot" style="background:var(--parking)"></span>Parking Lot</div>
+      <div class="leg-item"><span class="dot" style="background:var(--road)"></span>Road / Path</div>
+    </div>
+  </main>
+</div>
+
+<script>
+const canvas = document.getElementById('map');
+const ctx = canvas.getContext('2d');
+
+let state = {
+  osm: null,
+  progress: null,
+  items: [],
+  byId: new Map(),
+  selected: null,
+  search: '',
+  showStatus: { verified: true, needs_audit: true, placeholder: true },
+  layers: { roads: true, parkings: true, parks: true, placeholders: true },
+  cam: { cx: 18, cz: 22, scale: 9.5 }
+};
+
+function pointInRing(px, pz, ring) {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, zi] = ring[i];
+    const [xj, zj] = ring[j];
+    const intersect = (zi > pz) !== (zj > pz) && px < ((xj - xi) * (pz - zi)) / (zj - zi + 1e-12) + xi;
+    if (intersect) inside = !inside;
+  }
+  return inside;
+}
+
+function getBounds(outer) {
+  let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+  for (const [x, z] of outer) {
+    if (x < minX) minX = x;
+    if (x > maxX) maxX = x;
+    if (z < minZ) minZ = z;
+    if (z > maxZ) maxZ = z;
+  }
+  return { minX, maxX, minZ, maxZ, span: Math.max(maxX - minX, maxZ - minZ) };
+}
+
+function worldToScreen(x, z) {
+  const w = canvas.clientWidth;
+  const h = canvas.clientHeight;
+  return [
+    (x - state.cam.cx) * state.cam.scale + w * 0.5,
+    (z - state.cam.cz) * state.cam.scale + h * 0.5
+  ];
+}
+
+function screenToWorld(sx, sz) {
+  const w = canvas.clientWidth;
+  const h = canvas.clientHeight;
+  return [
+    (sx - w * 0.5) / state.cam.scale + state.cam.cx,
+    (sz - h * 0.5) / state.cam.scale + state.cam.cz
+  ];
+}
+
+function buildDataset(osm, progress) {
+  const statusByOsm = new Map();
+  const extraNoOsm = [];
+
+  for (const b of progress.buildings) {
+    if (b.osmId) {
+      statusByOsm.set(b.osmId, b);
+    } else if (b.fallbackCenter) {
+      extraNoOsm.push(b);
+    }
+  }
+
+  const items = [];
+  for (const b of osm.buildings) {
+    if (!b.outer || b.outer.length < 3) continue;
+    const tracked = statusByOsm.get(b.id);
+    const bounds = getBounds(b.outer);
+    const status = tracked ? tracked.status : 'placeholder';
+    items.push({
+      key: tracked?.id || b.id,
+      osmId: b.id,
+      name: tracked?.name || b.name || `Unnamed Building (${b.id})`,
+      hasName: Boolean(tracked?.name || b.name),
+      region: tracked?.region || 'Campus Wide',
+      status,
+      notes: tracked?.notes || 'Generic OSM procedural extrusion.',
+      cx: b.cx ?? (bounds.minX + bounds.maxX) * 0.5,
+      cz: b.cz ?? (bounds.minZ + bounds.maxZ) * 0.5,
+      span: bounds.span,
+      outer: b.outer
+    });
+  }
+
+  for (const extra of extraNoOsm) {
+    const [cx, cz] = extra.fallbackCenter;
+    items.push({
+      key: extra.id,
+      osmId: 'custom',
+      name: extra.name,
+      hasName: true,
+      region: extra.region || 'North Campus',
+      status: extra.status,
+      notes: extra.notes || '',
+      cx,
+      cz,
+      span: 4.5,
+      outer: [[cx - 2.2, cz - 1.5], [cx + 2.2, cz - 1.5], [cx + 2.2, cz + 1.5], [cx - 2.2, cz + 1.5]]
+    });
+  }
+
+  // Sort draw order: placeholder -> needs_audit -> verified so completed items always stand cleanly above
+  const rank = { placeholder: 0, needs_audit: 1, verified: 2 };
+  items.sort((a, b) => rank[a.status] - rank[b.status]);
+
+  state.items = items;
+  state.byId = new Map(items.map(it => [it.key, it]));
+}
+
+function resizeCanvas() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = canvas.clientWidth;
+  const h = canvas.clientHeight;
+  canvas.width = Math.max(1, Math.floor(w * dpr));
+  canvas.height = Math.max(1, Math.floor(h * dpr));
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  render();
+}
+
+function drawPolygon(ring, fill, stroke, lineWidth = 1) {
+  if (!ring || ring.length < 3) return;
+  ctx.beginPath();
+  for (let i = 0; i < ring.length; i++) {
+    const [sx, sy] = worldToScreen(ring[i][0], ring[i][1]);
+    if (i === 0) ctx.moveTo(sx, sy);
+    else ctx.lineTo(sx, sy);
+  }
+  ctx.closePath();
+  if (fill) {
+    ctx.fillStyle = fill;
+    ctx.fill();
+  }
+  if (stroke) {
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = lineWidth;
+    ctx.stroke();
+  }
+}
+
+function render() {
+  if (!state.osm) return;
+  const w = canvas.clientWidth;
+  const h = canvas.clientHeight;
+  ctx.fillStyle = '#080d11';
+  ctx.fillRect(0, 0, w, h);
+
+  // Subtle world coordinate grid
+  ctx.strokeStyle = 'rgba(255,255,255,0.035)';
+  ctx.lineWidth = 1;
+  const [wx0, wz0] = screenToWorld(0, 0);
+  const [wx1, wz1] = screenToWorld(w, h);
+  for (let gx = Math.floor(wx0 / 20) * 20; gx <= wx1; gx += 20) {
+    const [sx] = worldToScreen(gx, 0);
+    ctx.beginPath(); ctx.moveTo(sx, 0); ctx.lineTo(sx, h); ctx.stroke();
+  }
+  for (let gz = Math.floor(wz0 / 20) * 20; gz <= wz1; gz += 20) {
+    const [, sy] = worldToScreen(0, gz);
+    ctx.beginPath(); ctx.moveTo(0, sy); ctx.lineTo(w, sy); ctx.stroke();
+  }
+
+  if (state.layers.parks) {
+    for (const p of state.osm.parks || []) drawPolygon(p.outer, '#12261b', 'rgba(34,197,94,0.12)', 0.7);
+    for (const wt of state.osm.waters || []) drawPolygon(wt.outer, '#12314f', 'rgba(56,189,248,0.22)', 1);
+  }
+
+  if (state.layers.roads) {
+    const nodes = state.osm.roadNodes;
+    for (const r of state.osm.roads || []) {
+      if (!r.nodes || r.nodes.length < 2) continue;
+      const isMajor = ['primary', 'secondary', 'tertiary', 'unclassified', 'residential'].includes(r.hw);
+      ctx.beginPath();
+      let started = false;
+      for (const nid of r.nodes) {
+        const pt = nodes[nid];
+        if (!pt) continue;
+        const [sx, sy] = worldToScreen(pt[0], pt[1]);
+        if (!started) { ctx.moveTo(sx, sy); started = true; }
+        else ctx.lineTo(sx, sy);
+      }
+      ctx.strokeStyle = isMajor ? '#334155' : '#1e293b';
+      ctx.lineWidth = isMajor ? Math.max(2, state.cam.scale * 0.45) : Math.max(1, state.cam.scale * 0.22);
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.stroke();
+    }
+  }
+
+  if (state.layers.parkings) {
+    for (const pk of state.osm.parkings || []) {
+      drawPolygon(pk.outer, 'rgba(56,189,248,0.18)', 'rgba(56,189,248,0.55)', 1);
+    }
+  }
+
+  const colors = {
+    verified: { fill: 'rgba(16,185,129,0.52)', stroke: '#34d399' },
+    needs_audit: { fill: 'rgba(245,158,11,0.45)', stroke: '#fbbf24' },
+    placeholder: { fill: 'rgba(71,85,105,0.42)', stroke: '#64748b' }
+  };
+
+  const q = state.search.trim().toLowerCase();
+  for (const it of state.items) {
+    if (!state.showStatus[it.status]) continue;
+    if (it.status === 'placeholder' && !state.layers.placeholders) continue;
+
+    const isSelected = state.selected && state.selected.key === it.key;
+    const isMatch = q && (it.name.toLowerCase().includes(q) || it.key.toLowerCase().includes(q) || it.region.toLowerCase().includes(q));
+    const c = colors[it.status];
+    drawPolygon(
+      it.outer,
+      isSelected ? 'rgba(56,189,248,0.68)' : c.fill,
+      isSelected ? '#ffffff' : isMatch ? '#38bdf8' : c.stroke,
+      isSelected ? 2.2 : isMatch ? 1.8 : 0.9
+    );
+
+    if ((it.status !== 'placeholder' && state.cam.scale >= 4.5) || isSelected) {
+      const [lx, ly] = worldToScreen(it.cx, it.cz);
+      ctx.font = '600 10px "Segoe UI", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = isSelected ? '#ffffff' : '#e2e8f0';
+      const shortLbl = it.name.replace(/ \(.*\)$/, '').replace(/^Palma Hall Pavilion /, 'Pav. ');
+      ctx.fillText(shortLbl, lx, ly);
+    }
+  }
+}
+
+function updateStatsUI() {
+  const counts = { verified: 0, needs_audit: 0, placeholder: 0 };
+  for (const it of state.items) counts[it.status]++;
+  const total = state.items.length || 1;
+  const customTotal = counts.verified + counts.needs_audit || 1;
+
+  document.getElementById('cnt-verified').textContent = counts.verified;
+  document.getElementById('cnt-audit').textContent = counts.needs_audit;
+  document.getElementById('cnt-placeholder').textContent = counts.placeholder.toLocaleString();
+
+  document.getElementById('bar-verified').style.width = `${(counts.verified / customTotal) * 100}%`;
+  document.getElementById('bar-audit').style.width = `${(counts.needs_audit / customTotal) * 100}%`;
+  document.getElementById('pct-summary').textContent =
+    `${counts.verified}/${customTotal} custom landmarks verified (${Math.round((counts.verified / customTotal) * 100)}%) • ${total.toLocaleString()} total OSM footprints`;
+
+  document.getElementById('subtitle').textContent =
+    `${state.osm.buildings.length.toLocaleString()} buildings • ${state.osm.roads.length.toLocaleString()} roads • ${state.osm.parkings.length} parking lots`;
+
+  const infraList = document.getElementById('infra-list');
+  infraList.innerHTML = '';
+  for (const layer of state.progress.infrastructure) {
+    const row = document.createElement('div');
+    row.className = 'infra-item';
+    row.title = layer.notes || '';
+    row.innerHTML = `<span>${layer.name}</span><span class="pill ${layer.status}">${layer.status.replace('_', ' ')}</span>`;
+    infraList.appendChild(row);
+  }
+}
+
+function renderList() {
+  const listEl = document.getElementById('bldg-list');
+  const q = state.search.trim().toLowerCase();
+  const visible = state.items.filter(it => {
+    if (!state.showStatus[it.status]) return false;
+    if (it.status === 'placeholder' && !q) return false;
+    if (!q) return true;
+    return it.name.toLowerCase().includes(q) || it.key.toLowerCase().includes(q) || it.osmId.toLowerCase().includes(q) || it.region.toLowerCase().includes(q);
+  });
+
+  // Order list: Verified first, then Needs Audit, then matching Placeholders (capped at 120 rows for crisp responsiveness)
+  const listRank = { verified: 0, needs_audit: 1, placeholder: 2 };
+  visible.sort((a, b) => listRank[a.status] - listRank[b.status] || a.name.localeCompare(b.name));
+
+  listEl.innerHTML = '';
+  for (const it of visible.slice(0, 120)) {
+    const row = document.createElement('div');
+    row.className = `bldg-row ${state.selected?.key === it.key ? 'selected' : ''}`;
+    const labelStatus = it.status === 'verified' ? 'Verified' : it.status === 'needs_audit' ? 'Audit' : 'Placeholder';
+    row.innerHTML = `
+      <div style="min-width:0">
+        <div class="bldg-name">${it.name}</div>
+        <div class="bldg-sub">${it.region} • ${it.osmId}</div>
+      </div>
+      <span class="pill ${it.status}">${labelStatus}</span>
+    `;
+    row.onclick = () => selectBuilding(it, true);
+    listEl.appendChild(row);
+  }
+}
+
+function selectBuilding(it, centerOnMap = false) {
+  state.selected = it;
+  const card = document.getElementById('detail-card');
+  if (!it) {
+    card.style.display = 'none';
+    render();
+    renderList();
+    return;
+  }
+  card.style.display = 'block';
+  document.getElementById('d-name').textContent = it.name;
+  document.getElementById('d-meta').textContent = `${it.region} • ${it.key} (${it.osmId}) • Status: ${it.status.replace('_', ' ')}`;
+  document.getElementById('d-notes').textContent = it.notes;
+
+  const dist = Math.max(3.5, it.span * 1.15);
+  const px = (it.cx - dist).toFixed(2);
+  const pz = (it.cz - dist).toFixed(2);
+  document.getElementById('d-view-3d').href =
+    `http://127.0.0.1:5173/?labels=0&cam=${px},1.85,${pz},${it.cx.toFixed(2)},0.90,${it.cz.toFixed(2)}`;
+
+  if (centerOnMap) {
+    state.cam.cx = it.cx;
+    state.cam.cz = it.cz;
+    state.cam.scale = Math.max(state.cam.scale, 16);
+  }
+  render();
+  renderList();
+}
+
+// Pan & Zoom + Click Picking
+let dragging = false, moved = false, dragX = 0, dragY = 0;
+canvas.addEventListener('mousedown', e => {
+  dragging = true; moved = false; dragX = e.clientX; dragY = e.clientY;
+});
+window.addEventListener('mousemove', e => {
+  if (!dragging) return;
+  const dx = e.clientX - dragX;
+  const dy = e.clientY - dragY;
+  if (Math.hypot(dx, dy) > 3) moved = true;
+  dragX = e.clientX; dragY = e.clientY;
+  state.cam.cx -= dx / state.cam.scale;
+  state.cam.cz -= dy / state.cam.scale;
+  render();
+});
+window.addEventListener('mouseup', e => {
+  if (dragging && !moved && e.target === canvas) {
+    const rect = canvas.getBoundingClientRect();
+    const [wx, wz] = screenToWorld(e.clientX - rect.left, e.clientY - rect.top);
+    let picked = null;
+    for (let i = state.items.length - 1; i >= 0; i--) {
+      const it = state.items[i];
+      if (!state.showStatus[it.status]) continue;
+      if (it.status === 'placeholder' && !state.layers.placeholders) continue;
+      if (pointInRing(wx, wz, it.outer)) { picked = it; break; }
+    }
+    selectBuilding(picked, false);
+  }
+  dragging = false;
+});
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  const rect = canvas.getBoundingClientRect();
+  const sx = e.clientX - rect.left;
+  const sy = e.clientY - rect.top;
+  const [wxBefore, wzBefore] = screenToWorld(sx, sy);
+  const factor = e.deltaY < 0 ? 1.18 : 1 / 1.18;
+  state.cam.scale = Math.max(1.2, Math.min(80, state.cam.scale * factor));
+  const [wxAfter, wzAfter] = screenToWorld(sx, sy);
+  state.cam.cx += wxBefore - wxAfter;
+  state.cam.cz += wzBefore - wzAfter;
+  render();
+}, { passive: false });
+
+document.getElementById('search').addEventListener('input', e => {
+  state.search = e.target.value;
+  renderList();
+  render();
+});
+document.querySelectorAll('.stat-card').forEach(card => {
+  card.addEventListener('click', () => {
+    const f = card.dataset.filter;
+    state.showStatus[f] = !state.showStatus[f];
+    card.classList.toggle('inactive', !state.showStatus[f]);
+    renderList();
+    render();
+  });
+});
+document.getElementById('chk-roads').addEventListener('change', e => { state.layers.roads = e.target.checked; render(); });
+document.getElementById('chk-parkings').addEventListener('change', e => { state.layers.parkings = e.target.checked; render(); });
+document.getElementById('chk-parks').addEventListener('change', e => { state.layers.parks = e.target.checked; render(); });
+document.getElementById('chk-placeholders').addEventListener('change', e => { state.layers.placeholders = e.target.checked; render(); });
+document.getElementById('d-close').addEventListener('click', () => selectBuilding(null));
+document.getElementById('btn-fit-core').addEventListener('click', () => {
+  state.cam = { cx: 18, cz: 22, scale: 9.5 }; render();
+});
+document.getElementById('btn-fit-all').addEventListener('click', () => {
+  state.cam = { cx: 0, cz: 0, scale: 3.4 }; render();
+});
+window.addEventListener('resize', resizeCanvas);
+
+Promise.all([
+  fetch('/data/upd-osm.json').then(r => r.json()),
+  fetch('/data/progressStatus.json').then(r => r.json())
+]).then(([osm, progress]) => {
+  state.osm = osm;
+  state.progress = progress;
+  buildDataset(osm, progress);
+  updateStatsUI();
+  renderList();
+  resizeCanvas();
+}).catch(err => {
+  document.getElementById('subtitle').textContent = 'Failed to load campus data: ' + err.message;
+});
+</script>
+</body>
+</html>
