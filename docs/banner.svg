@@ -1,0 +1,164 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="100%" role="img" aria-label="UP Diliman Interactive 3D Map">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1B0B0D"/>
+      <stop offset="52%" stop-color="#4A0E12"/>
+      <stop offset="100%" stop-color="#0F2A1D"/>
+    </linearGradient>
+    <radialGradient id="sunsetGlow" cx="76%" cy="82%" r="48%">
+      <stop offset="0%" stop-color="#E89C52" stop-opacity="0.42"/>
+      <stop offset="55%" stop-color="#7B1113" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#0F2A1D" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="poolGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#1D3E4A"/>
+      <stop offset="100%" stop-color="#2D5F6E"/>
+    </linearGradient>
+    <clipPath id="cardClip">
+      <rect width="1200" height="320" rx="16" ry="16"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#cardClip)">
+    <!-- Base gradient and sunset glow -->
+    <rect width="1200" height="320" fill="url(#bgGrad)"/>
+    <rect width="1200" height="320" fill="url(#sunsetGlow)"/>
+
+    <!-- Faceted low-poly sky polygons -->
+    <polygon points="0,0 260,0 180,95 0,65" fill="#2A0B0F" opacity="0.45"/>
+    <polygon points="260,0 540,0 410,115 180,95" fill="#3B0D12" opacity="0.35"/>
+    <polygon points="540,0 820,0 700,100 410,115" fill="#591519" opacity="0.28"/>
+    <polygon points="820,0 1200,0 1200,110 960,85 700,100" fill="#183828" opacity="0.42"/>
+    <polygon points="410,115 700,100 840,185 560,195" fill="#7B1113" opacity="0.18"/>
+    <polygon points="960,85 1200,110 1200,235 910,185" fill="#0B2116" opacity="0.5"/>
+
+    <!-- Subtle low-poly clouds -->
+    <polygon points="620,46 668,36 718,48 696,60 634,58" fill="#F3EAD8" opacity="0.1"/>
+    <polygon points="1030,38 1090,26 1142,42 1112,56 1044,52" fill="#F3EAD8" opacity="0.09"/>
+
+    <!-- Ground plane & horizon turf -->
+    <polygon points="0,248 1200,248 1200,320 0,320" fill="#102418"/>
+    <polygon points="590,248 1200,248 1200,282 540,282" fill="#173825"/>
+    <polygon points="680,248 1140,248 1110,236 710,236" fill="#244B31"/>
+
+    <!-- Quezon Hall Low-Poly Architectural Centerpiece (x=690..1130) -->
+    <!-- Side wings & terracotta facades -->
+    <rect x="698" y="156" width="112" height="84" fill="#A84A32"/>
+    <rect x="1010" y="156" width="112" height="84" fill="#A84A32"/>
+    <!-- Left wing horizontal band windows -->
+    <g fill="#26191B" opacity="0.72">
+      <rect x="708" y="168" width="22" height="14"/>
+      <rect x="736" y="168" width="22" height="14"/>
+      <rect x="764" y="168" width="22" height="14"/>
+      <rect x="708" y="190" width="22" height="14"/>
+      <rect x="736" y="190" width="22" height="14"/>
+      <rect x="764" y="190" width="22" height="14"/>
+      <rect x="708" y="212" width="22" height="14"/>
+      <rect x="736" y="212" width="22" height="14"/>
+      <rect x="764" y="212" width="22" height="14"/>
+    </g>
+    <!-- Right wing horizontal band windows -->
+    <g fill="#26191B" opacity="0.72">
+      <rect x="1034" y="168" width="22" height="14"/>
+      <rect x="1062" y="168" width="22" height="14"/>
+      <rect x="1090" y="168" width="22" height="14"/>
+      <rect x="1034" y="190" width="22" height="14"/>
+      <rect x="1062" y="190" width="22" height="14"/>
+      <rect x="1090" y="190" width="22" height="14"/>
+      <rect x="1034" y="212" width="22" height="14"/>
+      <rect x="1062" y="212" width="22" height="14"/>
+      <rect x="1090" y="212" width="22" height="14"/>
+    </g>
+    <!-- Terracotta portal piers -->
+    <rect x="794" y="128" width="22" height="112" fill="#B95439"/>
+    <rect x="1004" y="128" width="22" height="112" fill="#B95439"/>
+
+    <!-- Recessed portico interior -->
+    <rect x="826" y="138" width="168" height="102" fill="#2A1C19" opacity="0.62"/>
+    <rect x="826" y="138" width="168" height="24" fill="#3B231D" opacity="0.8"/>
+
+    <!-- Cream stone portal frame (#F3EAD8) -->
+    <rect x="816" y="110" width="188" height="28" fill="#F3EAD8"/>
+    <rect x="816" y="110" width="188" height="6" fill="#FAF4E8"/>
+    <rect x="816" y="138" width="14" height="102" fill="#E8DCC4"/>
+    <rect x="990" y="138" width="14" height="102" fill="#E8DCC4"/>
+    <!-- Attic louver strip -->
+    <rect x="832" y="117" width="156" height="9" fill="#5D473D" opacity="0.85"/>
+    <!-- Terracotta roof cap -->
+    <rect x="814" y="106" width="192" height="5" fill="#9A3E28"/>
+
+    <!-- 6 slender vertical columns -->
+    <g fill="#F3EAD8">
+      <rect x="844" y="138" width="7" height="102"/>
+      <rect x="867" y="138" width="7" height="102"/>
+      <rect x="890" y="138" width="7" height="102"/>
+      <rect x="923" y="138" width="7" height="102"/>
+      <rect x="946" y="138" width="7" height="102"/>
+      <rect x="969" y="138" width="7" height="102"/>
+    </g>
+    <!-- Column shadow facets -->
+    <g fill="#CBBFA6">
+      <rect x="849" y="138" width="2" height="102"/>
+      <rect x="872" y="138" width="2" height="102"/>
+      <rect x="895" y="138" width="2" height="102"/>
+      <rect x="928" y="138" width="2" height="102"/>
+      <rect x="951" y="138" width="2" height="102"/>
+      <rect x="974" y="138" width="2" height="102"/>
+    </g>
+
+    <!-- Stepped plaza & reflecting pool -->
+    <polygon points="810,240 1010,240 1028,254 792,254" fill="#D9CCB4"/>
+    <polygon points="792,254 1028,254 1044,268 776,268" fill="#C4B59B"/>
+    <polygon points="846,268 974,268 998,320 822,320" fill="#B5A68C"/>
+    <polygon points="856,272 964,272 982,320 838,320" fill="url(#poolGrad)"/>
+    <!-- Subtle pool reflection streaks -->
+    <line x1="874" y1="286" x2="946" y2="286" stroke="#7CC4D4" stroke-width="1.2" opacity="0.35"/>
+    <line x1="864" y1="300" x2="956" y2="300" stroke="#F3EAD8" stroke-width="1" opacity="0.25"/>
+
+    <!-- Oblation statue & rock mound centered in the colonnade -->
+    <polygon points="894,254 904,230 916,230 926,254" fill="#CFC4AE"/>
+    <polygon points="902,254 908,236 914,236 922,254" fill="#E6DCC6"/>
+    <!-- Oblation figure -->
+    <circle cx="910" cy="197" r="3.2" fill="#1D2220"/>
+    <polygon points="907,201 913,201 912,230 908,230" fill="#1D2220"/>
+    <polygon points="893,200 908,203 912,203 927,200 926,204 912,207 908,207 894,204" fill="#1D2220"/>
+
+    <!-- Flanking low-poly acacia trees (Left) -->
+    <polygon points="694,258 698,214 704,214 708,258" fill="#5A3925"/>
+    <polygon points="658,216 680,188 712,184 738,206 722,224 672,226" fill="#2E6B3E"/>
+    <polygon points="670,200 698,176 728,192 710,208 676,208" fill="#3E8849"/>
+    <polygon points="688,216 720,206 738,206 722,224" fill="#1E4D2B"/>
+
+    <!-- Flanking low-poly acacia trees (Right) -->
+    <polygon points="1116,258 1120,206 1127,206 1131,258" fill="#5A3925"/>
+    <polygon points="1076,208 1104,174 1148,176 1172,204 1152,224 1090,222" fill="#2E6B3E"/>
+    <polygon points="1092,190 1124,166 1160,186 1138,204 1102,202" fill="#3E8849"/>
+    <polygon points="1118,208 1152,204 1172,204 1152,224" fill="#1E4D2B"/>
+
+    <!-- Small foreground shrubbery -->
+    <polygon points="750,264 764,248 784,250 790,266" fill="#2E6B3E"/>
+    <polygon points="1032,266 1042,248 1064,250 1072,264" fill="#1E4D2B"/>
+
+    <!-- Left Side Typography -->
+    <g font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+      <!-- Eyebrow pill -->
+      <rect x="64" y="54" width="296" height="24" rx="4" fill="#F3EAD8" fill-opacity="0.1" stroke="#F3EAD8" stroke-opacity="0.22" stroke-width="1"/>
+      <text x="76" y="70" fill="#E8C688" font-size="11" font-weight="700" letter-spacing="1.6">14.6538° N · 121.0685° E · QUEZON CITY</text>
+
+      <!-- Main Title -->
+      <text x="64" y="138" fill="#FFFFFF" font-size="48" font-weight="800" letter-spacing="-1">UP Diliman</text>
+      <text x="64" y="182" fill="#F3EAD8" font-size="36" font-weight="300" letter-spacing="-0.4">Interactive 3D Map</text>
+
+      <!-- Subtitle -->
+      <text x="64" y="218" fill="#D5C7B8" font-size="15" font-weight="400" letter-spacing="0.2">1:1 Low-Poly Campus Explorer · Three.js · OpenStreetMap</text>
+
+      <!-- Live Vercel Pill Badge -->
+      <rect x="64" y="242" width="268" height="30" rx="6" fill="#7B1113" stroke="#F3EAD8" stroke-opacity="0.32" stroke-width="1"/>
+      <circle cx="82" cy="257" r="4" fill="#52D17C"/>
+      <text x="95" y="261" fill="#FFFFFF" font-size="11" font-weight="700" letter-spacing="0.9">LIVE AT UP-DILIMAN-MAP.VERCEL.APP</text>
+    </g>
+
+    <!-- Subtle inner border -->
+    <rect x="0.5" y="0.5" width="1199" height="319" rx="15.5" ry="15.5" fill="none" stroke="#F3EAD8" stroke-opacity="0.16"/>
+  </g>
+</svg>

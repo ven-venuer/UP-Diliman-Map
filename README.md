@@ -1,73 +1,151 @@
 <div align="center">
 
-# UP Diliman Interactive 3D Map
+<a href="https://up-diliman-map.vercel.app/">
+  <img src="docs/banner.svg" alt="UP Diliman Interactive 3D Map Banner" width="100%" />
+</a>
 
-An interactive, low-poly 3D campus map of the **University of the Philippines Diliman** built with **Three.js**, **Vite**, and real **OpenStreetMap** geometry.
+<br/>
 
-[![Live Demo](https://img.shields.io/badge/Live_Demo-up--diliman--map.vercel.app-7b1113?style=for-the-badge&logo=vercel&logoColor=white)](https://up-diliman-map.vercel.app/)
-[![Three.js](https://img.shields.io/badge/Three.js-0.170-000000?style=for-the-badge&logo=threedotjs&logoColor=white)](https://threejs.org/)
-[![Vite](https://img.shields.io/badge/Vite-6.0-646CFF?style=for-the-badge&logo=vite&logoColor=white)](https://vitejs.dev/)
-[![OpenStreetMap](https://img.shields.io/badge/Data-OpenStreetMap-7EBC6F?style=for-the-badge&logo=openstreetmap&logoColor=white)](https://www.openstreetmap.org/)
+[![Live Map](https://img.shields.io/badge/Launch_3D_Map-up--diliman--map.vercel.app-7B1113?style=for-the-badge&logo=vercel&logoColor=white)](https://up-diliman-map.vercel.app/)
+[![Three.js](https://img.shields.io/badge/Three.js-0.170-18181B?style=flat-square&logo=threedotjs&logoColor=white)](https://threejs.org/)
+[![Vite](https://img.shields.io/badge/Vite-6.0-014421?style=flat-square&logo=vite&logoColor=white)](https://vitejs.dev/)
+[![OpenStreetMap](https://img.shields.io/badge/OpenStreetMap-Overpass_API-014421?style=flat-square&logo=openstreetmap&logoColor=white)](https://www.openstreetmap.org/)
 
-[Live Demo](https://up-diliman-map.vercel.app/) · [Report Bug](https://github.com/ven-venuer/UP-Diliman-Map/issues) · [Request Feature](https://github.com/ven-venuer/UP-Diliman-Map/issues)
+[**Launch 3D Map**](https://up-diliman-map.vercel.app/) · [**Architecture**](#-architecture-pipeline) · [**Landmarks**](#-custom-landmarks-catalog) · [**Local Setup**](#-quick-start) · [**Issues**](https://github.com/ven-venuer/UP-Diliman-Map/issues)
 
 </div>
 
 ---
 
-## About
+## Campus by the Numbers
 
-**UP Diliman Interactive 3D Map** is a browser-based 3D campus explorer for the University of the Philippines Diliman. It pairs survey-accurate OpenStreetMap footprints, roads, and terrain with custom low-poly architectural landmarks, A* campus routing, and real-time lighting presets.
+| <div align="center">9,400+</div> | <div align="center">23</div> | <div align="center">400+</div> | <div align="center">A*</div> |
+| :---: | :---: | :---: | :---: |
+| **Real OSM Buildings**<br/>Survey-accurate campus & surrounding footprints | **Custom 3D Landmarks**<br/>Hand-crafted flat-shaded architectural models | **Searchable Venues**<br/>Named UP buildings & 25 UPCAT testing sites | **Smart Routing**<br/>Walking walkways & one-way-aware driving ETA |
 
-## Features
+---
 
-- **1:1 Low-Poly 3D Campus** — Real-world OpenStreetMap footprints for 9,400+ buildings (400+ named UP buildings and 25 UPCAT testing venues), roads, walkways, curbs, crosswalks, UP Lagoon, Sunken Garden, and parking lots.
-- **Custom Architectural Landmarks** — Hand-crafted low-poly 3D models for Quezon Hall & the Oblation, Palma Hall & Pavilions, Malcolm Hall, Melchor Hall, Gonzales Hall, Benitez Hall, Vargas Museum, Vinzons Hall, Carillon Tower, Parish of the Holy Sacrifice, University Theater, UP Grandstand, DiliMall, CS Library, IMath, NIP, IChem, NIGS, NIMBB, ICE, DMMME, and IMMBAN.
-- **Search & Category Filtering** — Search across 400+ buildings by name, abbreviation, or UPCAT venue number (`1`–`25`), and filter by category.
-- **A\* Walking & Driving Navigation** — Real OSM road-graph pathfinding with distance and ETA, supporting bidirectional walkways and one-way-aware driving routes.
-- **Interactive Camera & Overlays** — Orbit, zoom, pan, click buildings or labels to inspect details, jump via presets (`Overview`, `Oval`, `Science`, `North`, `Top`), align North via the Compass Rose, and toggle Traffic & Parking overlays, Day / Golden Hour / Night modes, and animated UP Ikot jeepneys.
+## Core Experience
 
-## Tech Stack
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>🏛️ 1:1 Low-Poly Architecture</h3>
+      Matte flat-shaded architectural craft (<code>flatShading</code>) with recessed 3D structural bays, mullions, colonnades, and merged per-material geometry via <code>PartCollector</code>.
+    </td>
+    <td width="50%" valign="top">
+      <h3>🗺️ Survey-Accurate Campus</h3>
+      Grounded against real DEM terrain elevation and OpenStreetMap geometry—complete with lane markings, yellow-black curbs, crosswalks, waiting sheds, UP Lagoon, and Sunken Garden.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>🧭 Smart Navigation &amp; Search</h3>
+      Find any venue across 400+ buildings by name, abbreviation, or UPCAT number (<code>1</code>–<code>25</code>), filter by category, and compute A* walking or one-way-aware driving routes.
+    </td>
+    <td width="50%" valign="top">
+      <h3>🌤️ Live Atmosphere &amp; Overlays</h3>
+      Switch between <strong>Day</strong>, <strong>Golden Hour</strong>, and <strong>Night</strong> modes, inspect live Traffic &amp; Parking overlays, snap to North on the Compass Rose, and watch UP Ikot jeepneys circulate.
+    </td>
+  </tr>
+</table>
 
-| Layer | Technology |
+---
+
+## Custom Landmarks Catalog
+
+<details>
+<summary><strong>Explore all 23 bespoke 3D landmark modules across Academic Oval, Science Complex, and Campus Icons</strong></summary>
+
+<br/>
+
+| Campus Zone | Landmark Modules (`src/scene/landmarks/`) |
 | --- | --- |
-| 3D Engine | [Three.js](https://threejs.org/) |
-| Build Tool | [Vite](https://vitejs.dev/) |
-| Map & Road Data | [OpenStreetMap](https://www.openstreetmap.org/) (Overpass API) |
-| Hosting | [Vercel](https://up-diliman-map.vercel.app/) |
+| **Academic Oval** | `QuezonHall.js` · `PalmaHall.js` · `PalmaPavilions.js` · `MalcolmHall.js` · `MelchorHall.js` · `GonzalesHall.js` · `BenitezHall.js` · `VinzonsHall.js` · `VargasMuseum.js` |
+| **National Science Complex** | `CSLibrary.js` · `IMath.js` · `NIP.js` · `IChem.js` · `NIGS.js` · `NIMBB.js` · `ICE.js` · `DMMME.js` · `IMMBAN.js` |
+| **Arts, Athletics &amp; Icons** | `CarillonTower.js` · `ParishChapel.js` · `UniversityTheater.js` · `UPGrandstand.js` · `DiliMall.js` |
 
-## Project Structure
+</details>
 
-```text
-├── src/
-│   ├── data/               # Baked OpenStreetMap campus dataset (upd-osm.json)
-│   └── scene/
-│       └── landmarks/      # Custom low-poly 3D landmark builders
-├── scripts/
-│   └── fetch-osm.mjs       # Overpass API dataset fetcher
-├── index.html
-└── package.json
+---
+
+## Architecture Pipeline
+
+```mermaid
+flowchart LR
+    Data["OpenStreetMap + DEM\n(src/data/)"] --> Scene["SceneManager\n(src/scene/)"]
+    Data --> Router["A* Router\n(src/routing/)"]
+    Scene --> Builders["Terrain · Roads · Buildings\n23 Landmarks · Foliage · Ikot Traffic"]
+    Router --> RouteVis["RouteVisualizer\n(Walk & One-Way Drive)"]
+    Builders --> WebGL["Three.js WebGL Viewport\n(src/ui/ + src/main.js)"]
+    RouteVis --> WebGL
 ```
 
-## Getting Started
+---
+
+## Quick Start
 
 ```bash
 # Install dependencies
 npm install
 
-# Start local development server
+# Start Vite dev server
 npm run dev
 
-# Build for production
+# Build production bundle (dist/)
 npm run build
 ```
 
-To refresh the baked OpenStreetMap dataset (`src/data/upd-osm.json`) from Overpass API:
+Refresh campus map or elevation datasets when needed:
 
 ```bash
-node scripts/fetch-osm.mjs
+node scripts/fetch-osm.mjs        # Fetch OpenStreetMap geometry via Overpass API
+node scripts/fetch-elevation.mjs  # Refresh terrain elevation grid
 ```
 
-## Deployment
+<details>
+<summary><strong>Project Map — Directory Layout</strong></summary>
 
-Deployed on **Vercel** at [up-diliman-map.vercel.app](https://up-diliman-map.vercel.app/). Every push to `main` triggers an automatic production build (`npm run build` → `dist/`).
+```text
+├── docs/
+│   └── banner.svg                # Custom low-poly SVG hero banner
+├── scripts/
+│   ├── fetch-osm.mjs             # Overpass API campus dataset builder
+│   ├── fetch-elevation.mjs       # DEM terrain elevation sampler
+│   ├── fetch-photos.mjs          # Landmark photo reference helper
+│   ├── fetch-streetview-ref.mjs  # Temporary rectilinear Street View inspector
+│   └── stitch-streetview-pano.py # 360° reference panorama utility
+├── src/
+│   ├── data/                     # Baked OSM + elevation datasets
+│   ├── routing/                  # A* campus graph router
+│   ├── scene/
+│   │   ├── landmarks/            # 23 custom UP Diliman 3D landmarks
+│   │   ├── TerrainBuilder.js     # DEM terrain & lagoon/creek ground
+│   │   ├── RoadBuilder.js        # OSM roads, markings, curbs, crosswalks
+│   │   ├── BuildingBuilder.js    # Extruded campus buildings & PBR facades
+│   │   ├── FoliageBuilder.js     # Acacia trees, palms & campus greenery
+│   │   ├── BarrierBuilder.js     # Fences, bollards & campus barriers
+│   │   ├── OvalStructures.js     # Academic Oval plaza structures
+│   │   ├── RouteVisualizer.js    # 3D pathfinding overlay
+│   │   ├── TrafficAnimator.js    # Animated UP Ikot jeepneys
+│   │   ├── LabelManager.js       # 3D-to-screen building labels
+│   │   ├── TextureFactory.js     # Procedural architectural textures
+│   │   └── SceneManager.js       # Three.js lighting, camera & lifecycle
+│   ├── styles/                   # Viewport & HUD stylesheets
+│   ├── ui/                       # Search, inspector, routing & mode controls
+│   └── main.js                   # Application entry point
+├── index.html
+└── package.json
+```
+
+</details>
+
+---
+
+<div align="center">
+
+**14.6538° N, 121.0685° E** · Diliman, Quezon City
+
+[up-diliman-map.vercel.app](https://up-diliman-map.vercel.app/)
+
+</div>
