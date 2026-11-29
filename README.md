@@ -1,7 +1,7 @@
 <div align="center">
 
 <a href="https://up-diliman-map.vercel.app/">
-  <img src="docs/banner.svg" alt="UP Diliman Interactive 3D Map Banner" width="100%" />
+  <img src="docs/banner.jpg" alt="UP Diliman Interactive 3D Map Banner" width="100%" />
 </a>
 
 <br/>
@@ -108,7 +108,7 @@ node scripts/fetch-elevation.mjs  # Refresh terrain elevation grid
 
 ```text
 ├── docs/
-│   └── banner.svg                # Custom low-poly SVG hero banner
+│   └── banner.jpg                # Custom UP Diliman hero banner
 ├── scripts/
 │   ├── fetch-osm.mjs             # Overpass API campus dataset builder
 │   ├── fetch-elevation.mjs       # DEM terrain elevation sampler
