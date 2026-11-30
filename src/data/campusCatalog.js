@@ -139,6 +139,7 @@ const CURATED_VENUES = [
     area: 'Ylanan Rd',
     patterns: [/plaridel/i, /mass communication/i, /media and communication/i],
     anchor: [14.6556, 121.0637],
+    customModel: 'plaridel',
     facadeTheme: 'concreteClassic',
     roofStyle: 'concrete',
     description: 'UP College of Media and Communication (Plaridel Hall) along Ylanan Road.'
@@ -154,6 +155,7 @@ const CURATED_VENUES = [
     area: 'Osmeña Ave / Ylanan Rd',
     patterns: [/^abelardo hall$/i],
     anchor: [14.6562, 121.0650],
+    customModel: 'abelardo',
     facadeTheme: 'neoclassical',
     roofStyle: 'terracotta',
     description: 'Home of the UP College of Music named after composer Nicanor Abelardo.'
@@ -201,6 +203,7 @@ const CURATED_VENUES = [
     area: 'Osmeña Ave / Magsaysay',
     patterns: [/bocobo/i, /law center/i],
     anchor: [14.6572, 121.0721],
+    customModel: 'bocobo',
     facadeTheme: 'concreteClassic',
     roofStyle: 'concrete',
     description: 'UP Law Center and legal research complex adjacent to Malcolm Hall.'
@@ -216,6 +219,7 @@ const CURATED_VENUES = [
     area: 'Osmeña Ave',
     patterns: [/school of economics/i, /encarnacion hall/i],
     anchor: [14.6563, 121.0733],
+    customModel: 'economics',
     facadeTheme: 'brickWarm',
     roofStyle: 'concrete',
     description: 'UP School of Economics overlooking the northeast curve of the Academic Oval.'
@@ -231,6 +235,7 @@ const CURATED_VENUES = [
     area: 'Osmeña Ave',
     patterns: [/cesar.*virata/i, /school of business/i],
     anchor: [14.6561, 121.0737],
+    customModel: 'vsb',
     facadeTheme: 'modernGlass',
     roofStyle: 'metal',
     description: 'Cesar E. Virata School of Business near the northeast Academic Oval.'
@@ -308,6 +313,7 @@ const CURATED_VENUES = [
     area: 'M. Roxas Ave',
     patterns: [/college of arts and letters/i],
     anchor: [14.6531, 121.0676],
+    customModel: 'cal',
     facadeTheme: 'modernGlass',
     roofStyle: 'concrete',
     description: 'UP College of Arts and Letters building along Roxas Avenue.'

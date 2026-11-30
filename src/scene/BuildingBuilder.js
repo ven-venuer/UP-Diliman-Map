@@ -25,6 +25,12 @@ import { buildUniversityTheater } from './landmarks/UniversityTheater.js';
 import { buildParishChapel } from './landmarks/ParishChapel.js';
 import { buildDiliMall } from './landmarks/DiliMall.js';
 import { buildUPGrandstand } from './landmarks/UPGrandstand.js';
+import { buildCALNew } from './landmarks/CALNew.js';
+import { buildAbelardoHall } from './landmarks/AbelardoHall.js';
+import { buildPlaridelHall } from './landmarks/PlaridelHall.js';
+import { buildBocoboHall } from './landmarks/BocoboHall.js';
+import { buildSchoolOfEconomics } from './landmarks/SchoolOfEconomics.js';
+import { buildVirataSchoolBusiness } from './landmarks/VirataSchoolBusiness.js';
 
 const STANDALONE_CUSTOM_MODELS = new Set([
   'palma',
@@ -55,7 +61,13 @@ const STANDALONE_CUSTOM_MODELS = new Set([
   'theater',
   'parish',
   'dilimall',
-  'grandstand'
+  'grandstand',
+  'cal',
+  'abelardo',
+  'plaridel',
+  'bocobo',
+  'economics',
+  'vsb'
 ]);
 
 function ensureWinding(ring, wantClockwise) {
@@ -671,6 +683,36 @@ export class BuildingBuilder {
 
     if (b.customModel === 'grandstand') {
       g.add(buildUPGrandstand(b));
+      return;
+    }
+
+    if (b.customModel === 'cal') {
+      g.add(buildCALNew(b));
+      return;
+    }
+
+    if (b.customModel === 'abelardo') {
+      g.add(buildAbelardoHall(b));
+      return;
+    }
+
+    if (b.customModel === 'plaridel') {
+      g.add(buildPlaridelHall(b));
+      return;
+    }
+
+    if (b.customModel === 'bocobo') {
+      g.add(buildBocoboHall(b));
+      return;
+    }
+
+    if (b.customModel === 'economics') {
+      g.add(buildSchoolOfEconomics(b));
+      return;
+    }
+
+    if (b.customModel === 'vsb') {
+      g.add(buildVirataSchoolBusiness(b));
       return;
     }
   }

@@ -640,3 +640,157 @@ export class PartCollector {
     return group;
   }
 }
+
+export function makeStylizedConcreteTex(hexBase, hexShadow, seed = 101) {
+  if (typeof document === 'undefined') return null;
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 256;
+  const ctx = c.getContext('2d');
+  const g = ctx.createLinearGradient(0, 0, 0, 256);
+  g.addColorStop(0.0, hexShadow);
+  g.addColorStop(0.09, hexBase);
+  g.addColorStop(0.91, hexBase);
+  g.addColorStop(1.0, hexShadow);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 256, 256);
+  let s = seed >>> 0;
+  const r = () => {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+  for (let i = 0; i < 280; i++) {
+    ctx.fillStyle = r() > 0.5 ? 'rgba(255,250,238,0.024)' : 'rgba(90,72,56,0.018)';
+    ctx.fillRect(r() * 256, r() * 256, 12 + r() * 24, 6 + r() * 14);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+export function makeStylizedWindowGridTex(cols = 4, rows = 3, rx = 1, ry = 1) {
+  if (typeof document === 'undefined') return null;
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 256;
+  const ctx = c.getContext('2d');
+  const g = ctx.createLinearGradient(0, 0, 0, 256);
+  g.addColorStop(0.0, '#1c2f42');
+  g.addColorStop(0.55, '#2d4961');
+  g.addColorStop(1.0, '#446885');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 256, 256);
+  ctx.fillStyle = 'rgba(10,16,22,0.34)';
+  ctx.fillRect(0, 0, 256, 40);
+  ctx.fillStyle = '#202730';
+  const cw = 256 / cols;
+  const rh = 256 / rows;
+  for (let i = 0; i <= cols; i++) ctx.fillRect(i * cw - 3, 0, 6, 256);
+  for (let j = 0; j <= rows; j++) ctx.fillRect(0, j * rh - 3, 256, 6);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = THREE.RepeatWrapping;
+  t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(rx, ry);
+  return t;
+}
+
+export function makeStylizedPaverTex(baseHex = '#cfc4b2', lineRgba = 'rgba(85,72,58,0.30)', diagonal = false) {
+  if (typeof document === 'undefined') return null;
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 256;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = baseHex;
+  ctx.fillRect(0, 0, 256, 256);
+  ctx.strokeStyle = lineRgba;
+  ctx.lineWidth = 3;
+  if (diagonal) {
+    for (let i = -256; i <= 512; i += 64) {
+      ctx.beginPath();
+      ctx.moveTo(i, 0);
+      ctx.lineTo(i + 256, 256);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(i + 256, 0);
+      ctx.lineTo(i, 256);
+      ctx.stroke();
+    }
+  } else {
+    for (let i = 0; i <= 256; i += 64) {
+      ctx.beginPath();
+      ctx.moveTo(i, 0);
+      ctx.lineTo(i, 256);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(0, i);
+      ctx.lineTo(256, i);
+      ctx.stroke();
+    }
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = THREE.RepeatWrapping;
+  t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
+
+export class FoliageCollector {
+  constructor(seed = 41001) {
+    this.seed = seed >>> 0;
+    this.puffs = [];
+    this.palette = [0x619428, 0x4f7f20, 0x3e6917, 0x76a834, 0x2f5412];
+    this._obj = new THREE.Object3D();
+  }
+
+  _rand() {
+    this.seed = (this.seed * 1664525 + 1013904223) >>> 0;
+    return this.seed / 4294967296;
+  }
+
+  addPuff(x, y, z, sx, sy, sz, col) {
+    this._obj.position.set(x, y, z);
+    this._obj.rotation.set(this._rand() * 3.14, this._rand() * 3.14, this._rand() * 3.14);
+    this._obj.scale.set(sx, sy, sz);
+    this._obj.updateMatrix();
+    this.puffs.push({ m: this._obj.matrix.clone(), c: new THREE.Color(col) });
+  }
+
+  addHedgeLine(x0, z0, x1, z1, yBase, height = 0.08, width = 0.09) {
+    const len = Math.hypot(x1 - x0, z1 - z0);
+    const n = Math.max(2, Math.ceil(len / 0.09));
+    for (let i = 0; i <= n; i++) {
+      const t = i / n;
+      const px = x0 + (x1 - x0) * t;
+      const pz = z0 + (z1 - z0) * t;
+      const r = width * (0.55 + this._rand() * 0.22);
+      const col = this.palette[this._rand() > 0.45 ? 0 : 1];
+      this.addPuff(px, yBase + height * 0.55, pz, r, height * 0.72, r, col);
+    }
+  }
+
+  addShrub(x, yBase, z, r = 0.08) {
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * Math.PI * 2 + this._rand() * 0.6;
+      const d = r * 0.35;
+      const col = this.palette[i % 4];
+      this.addPuff(x + Math.cos(a) * d, yBase + r * 0.55, z + Math.sin(a) * d, r * 0.65, r * 0.52, r * 0.65, col);
+    }
+    this.addPuff(x, yBase + r * 0.9, z, r * 0.55, r * 0.48, r * 0.55, this.palette[3]);
+  }
+
+  buildMesh() {
+    if (this.puffs.length === 0) return null;
+    const mat = new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x1e3810, emissiveIntensity: 0.14, flatShading: true });
+    const inst = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0), mat, this.puffs.length);
+    inst.castShadow = true;
+    inst.receiveShadow = true;
+    for (let i = 0; i < this.puffs.length; i++) {
+      inst.setMatrixAt(i, this.puffs[i].m);
+      inst.setColorAt(i, this.puffs[i].c);
+    }
+    inst.instanceMatrix.needsUpdate = true;
+    if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
+    return inst;
+  }
+}
