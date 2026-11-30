@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { OSM_DATA } from '../data/campusCatalog.js';
-import { getElevation } from '../data/elevation.js';
+import { TERRAIN_BOUNDS, getElevation } from '../data/elevation.js';
 import { buildOvalStructures } from './OvalStructures.js';
 import { makeUPBannerTexture } from './landmarks/landmarkUtils.js';
 
@@ -283,8 +283,21 @@ export class FoliageBuilder {
       }
     }
 
+    const inTerrainBounds = (x, z, margin = 2.8) =>
+      x >= TERRAIN_BOUNDS.minX + margin &&
+      x <= TERRAIN_BOUNDS.maxX - margin &&
+      z >= TERRAIN_BOUNDS.minZ + margin &&
+      z <= TERRAIN_BOUNDS.maxZ - margin;
+
     const trees = treeCandidates.filter(t => {
-      if (insideQhBox(t.x, t.z) || hitsBuilding(t.x, t.z) || hitsRoad(t.x, t.z) || hitsOpenLawn(t.x, t.z) || hitsWater(t.x, t.z)) {
+      if (
+        !inTerrainBounds(t.x, t.z, 2.8) ||
+        insideQhBox(t.x, t.z) ||
+        hitsBuilding(t.x, t.z) ||
+        hitsRoad(t.x, t.z) ||
+        hitsOpenLawn(t.x, t.z) ||
+        hitsWater(t.x, t.z)
+      ) {
         return false;
       }
       return true;
@@ -316,7 +329,7 @@ export class FoliageBuilder {
     const lamps = [];
     const benches = [];
     const streetClear = (x, z) =>
-      !insideQhBox(x, z) && !hitsBuilding(x, z) && !hitsRoad(x, z) && !hitsWater(x, z);
+      inTerrainBounds(x, z, 2.5) && !insideQhBox(x, z) && !hitsBuilding(x, z) && !hitsRoad(x, z) && !hitsWater(x, z);
 
     for (const r of OSM_DATA.roads) {
       if (!/osmeña|osmena|m\. roxas/i.test(r.name || '')) continue;

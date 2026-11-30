@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { BACKGROUND_BUILDINGS, BUILDINGS, CATEGORIES } from '../data/campusCatalog.js';
-import { ELEVATION_STATS, getElevation } from '../data/elevation.js';
+import { ELEVATION_STATS, TERRAIN_BOUNDS, getElevation } from '../data/elevation.js';
 import { buildPalmaHall } from './landmarks/PalmaHall.js';
 import { buildQuezonHall } from './landmarks/QuezonHall.js';
 import { buildCarillonTower } from './landmarks/CarillonTower.js';
@@ -261,11 +261,29 @@ function findFlushPortalPlacement(outer, bounds, axis, centerCoord, side) {
   };
 }
 
+function expandRing(ring, amount) {
+  if (!ring || ring.length < 3) return ring;
+  let cx = 0;
+  let cz = 0;
+  for (const [x, z] of ring) {
+    cx += x;
+    cz += z;
+  }
+  cx /= ring.length;
+  cz /= ring.length;
+  return ring.map(([x, z]) => {
+    const dx = x - cx;
+    const dz = z - cz;
+    const len = Math.hypot(dx, dz) || 1;
+    return [x + (dx / len) * amount, z + (dz / len) * amount];
+  });
+}
+
 function makeHighlightGeo(b) {
-  const shape = new THREE.Shape(ensureWinding(b.outer, false));
+  const shape = new THREE.Shape(ensureWinding(expandRing(b.outer, 0.055), false));
   for (const hole of b.holes || []) {
     if (hole && hole.length >= 3) {
-      shape.holes.push(new THREE.Path(ensureWinding(hole, true)));
+      shape.holes.push(new THREE.Path(ensureWinding(expandRing(hole, -0.045), true)));
     }
   }
   const { topY, botY } = computeBuildingVerticalSpan(b.outer, b.h || 1.2, b.cx, b.cz);
@@ -326,15 +344,33 @@ export class BuildingBuilder {
     // Reusable highlight meshes & pulsing ground ring
     this.hoverMesh = new THREE.Mesh(
       new THREE.BufferGeometry(),
-      new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.32, depthWrite: false })
+      new THREE.MeshBasicMaterial({
+        color: 0xfef08a,
+        transparent: true,
+        opacity: 0.34,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -4,
+        polygonOffsetUnits: -4
+      })
     );
+    this.hoverMesh.renderOrder = 8;
     this.hoverMesh.visible = false;
     this.group.add(this.hoverMesh);
 
     this.selectedMesh = new THREE.Mesh(
       new THREE.BufferGeometry(),
-      new THREE.MeshBasicMaterial({ color: 0x7b1113, transparent: true, opacity: 0.28, depthWrite: false })
+      new THREE.MeshBasicMaterial({
+        color: 0x7b1113,
+        transparent: true,
+        opacity: 0.28,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -4,
+        polygonOffsetUnits: -4
+      })
     );
+    this.selectedMesh.renderOrder = 8;
     this.selectedMesh.visible = false;
     this.group.add(this.selectedMesh);
 
@@ -371,7 +407,15 @@ export class BuildingBuilder {
     const wallBuckets = { concreteClassic: [], brickWarm: [], modernGlass: [], industrialLab: [] };
     const roofBuckets = { concrete: [], terracotta: [], metal: [] };
 
+    const minBx = TERRAIN_BOUNDS.minX + 0.5;
+    const maxBx = TERRAIN_BOUNDS.maxX - 0.5;
+    const minBz = TERRAIN_BOUNDS.minZ + 0.5;
+    const maxBz = TERRAIN_BOUNDS.maxZ - 0.5;
+
     for (const b of BACKGROUND_BUILDINGS) {
+      if (!b.outer || b.outer.some(([x, z]) => x < minBx || x > maxBx || z < minBz || z > maxBz)) {
+        continue;
+      }
       try {
         const { roofGeo, wallGeo } = buildExtrudedParts(b.outer, b.holes, b.h, b.cx, b.cz);
         if (wallGeo) (wallBuckets[b.facadeTheme] || wallBuckets.industrialLab).push(wallGeo);
@@ -853,6 +897,7 @@ export class BuildingBuilder {
   }
 
   _setHover(id) {
+    if (id === this.hoveredId) return;
     this.hoveredId = id;
     if (!id || id === this.selectedId) {
       this.hoverMesh.visible = false;

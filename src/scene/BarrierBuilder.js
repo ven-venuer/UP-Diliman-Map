@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { OSM_DATA } from '../data/campusCatalog.js';
-import { getElevation } from '../data/elevation.js';
+import { TERRAIN_BOUNDS, getElevation } from '../data/elevation.js';
 
 function subdividePolyline(pts, maxStep = 2.0) {
   const out = [pts[0]];
@@ -76,21 +76,121 @@ function addFencePanel(list, x1, z1, x2, z2, yBotRel, yTopRel, repeatPerUnit = 2
   list.push(geo);
 }
 
-const CAMPUS_PERIMETER_SUPPLEMENTS = [
-  { kind: 'fence', pts: [[60.8, -38.5], [60.95, -28.6]] },
-  { kind: 'fence', pts: [[61.0, -27.0], [61.0, -18.9]] },
-  { kind: 'fence', pts: [[61.0, -17.1], [60.95, -10.5]] },
-  { kind: 'fence', pts: [[60.95, -9.1], [60.85, 3.8]] },
-  { kind: 'fence', pts: [[60.48, 5.2], [60.42, 14.9]] },
-  { kind: 'fence', pts: [[60.35, 16.4], [60.35, 61.8]] },
+const EXCLUDED_CPG_OUTER_WAYS = new Set(['way-29251486', 'way-1309426182']);
+const KATIPUNAN_INNER_WAYS = new Set(['way-617654364', 'way-616937688', 'way-705391620']);
 
-  { kind: 'fence', pts: [[-79.3, 75.2], [-67.3, 73.2]] },
-  { kind: 'fence', pts: [[-65.5, 72.8], [-46.1, 69.5]] },
-  { kind: 'fence', pts: [[-44.5, 69.2], [-40.5, 68.9]] },
-  { kind: 'fence', pts: [[5.8, 72.0], [29.1, 67.5]] },
-  { kind: 'fence', pts: [[31.1, 66.9], [47.1, 62.7]] },
-  { kind: 'fence', pts: [[48.4, 62.5], [60.35, 61.8]] }
-];
+function roadHalfWidth(hw) {
+  if (hw === 'primary' || hw === 'trunk') return 0.78;
+  if (hw === 'secondary') return 0.63;
+  if (hw === 'tertiary') return 0.53;
+  return 0.42;
+}
+
+function buildCampusRoadSegments() {
+  const segs = [];
+  const nodes = OSM_DATA.roadNodes;
+  for (const r of OSM_DATA.roads) {
+    const isPed = r.hw === 'footway' || r.hw === 'path' || r.hw === 'steps' || r.hw === 'pedestrian' || r.hw === 'cycleway';
+    for (let i = 0; i < r.nodes.length - 1; i++) {
+      const a = nodes[r.nodes[i]];
+      const b = nodes[r.nodes[i + 1]];
+      if (!a || !b) continue;
+      segs.push({ id: r.id, ax: a[0], az: a[1], bx: b[0], bz: b[1], isPed, hw: r.hw });
+    }
+  }
+  return segs;
+}
+
+function distToSeg(px, pz, ax, az, bx, bz) {
+  const vx = bx - ax;
+  const vz = bz - az;
+  const lenSq = vx * vx + vz * vz;
+  const t = lenSq > 0 ? Math.max(0, Math.min(1, ((px - ax) * vx + (pz - az) * vz) / lenSq)) : 0;
+  return Math.hypot(px - (ax + t * vx), pz - (az + t * vz));
+}
+
+function buildRoadFollowingPerimeterWalls(roadSegs, existingBarriers) {
+  const nodes = OSM_DATA.roadNodes;
+  const perimeterRoads = OSM_DATA.roads.filter(r => {
+    if (KATIPUNAN_INNER_WAYS.has(r.id)) return true;
+    if (/carlos p\. garcia/i.test(r.name || '') && !EXCLUDED_CPG_OUTER_WAYS.has(r.id)) return true;
+    return false;
+  });
+
+  const isBlocked = (mx, mz, parentId) => {
+    if (
+      mx < TERRAIN_BOUNDS.minX + 1.5 ||
+      mx > TERRAIN_BOUNDS.maxX - 1.5 ||
+      mz < TERRAIN_BOUNDS.minZ + 1.5 ||
+      mz > TERRAIN_BOUNDS.maxZ - 1.5
+    ) {
+      return true;
+    }
+    for (const s of roadSegs) {
+      if (s.id === parentId) continue;
+      // Ignore outer parallel carriageway of same perimeter avenue
+      if (s.isPed) {
+        if (distToSeg(mx, mz, s.ax, s.az, s.bx, s.bz) < 0.72) return true;
+      } else if (distToSeg(mx, mz, s.ax, s.az, s.bx, s.bz) < 1.35) {
+        return true;
+      }
+    }
+    for (const eb of existingBarriers) {
+      if (!eb.pts || eb.pts.length < 2) continue;
+      for (let i = 0; i < eb.pts.length - 1; i++) {
+        if (distToSeg(mx, mz, eb.pts[i][0], eb.pts[i][1], eb.pts[i + 1][0], eb.pts[i + 1][1]) < 1.35) {
+          return true;
+        }
+      }
+    }
+    return false;
+  };
+
+  const generated = [];
+  for (const r of perimeterRoads) {
+    const rawPts = r.nodes.map(id => nodes[id]).filter(Boolean);
+    if (rawPts.length < 2) continue;
+    const pts = subdividePolyline(rawPts, 1.4);
+    const offset = roadHalfWidth(r.hw) + 0.38;
+
+    let curRun = [];
+    for (let i = 0; i < pts.length - 1; i++) {
+      const [x1, z1] = pts[i];
+      const [x2, z2] = pts[i + 1];
+      const dx = x2 - x1;
+      const dz = z2 - z1;
+      const len = Math.hypot(dx, dz);
+      if (len < 0.05) continue;
+
+      const mx = (x1 + x2) * 0.5;
+      const mz = (z1 + z2) * 0.5;
+      // Pick normal pointing inward toward campus center (0, -10)
+      let nx = -dz / len;
+      let nz = dx / len;
+      if (nx * (0 - mx) + nz * (-10 - mz) < 0) {
+        nx = -nx;
+        nz = -nz;
+      }
+
+      const wx1 = x1 + nx * offset;
+      const wz1 = z1 + nz * offset;
+      const wx2 = x2 + nx * offset;
+      const wz2 = z2 + nz * offset;
+      const wmx = (wx1 + wx2) * 0.5;
+      const wmz = (wz1 + wz2) * 0.5;
+
+      if (isBlocked(wmx, wmz, r.id)) {
+        if (curRun.length > 1) generated.push({ kind: 'fence', pts: curRun });
+        curRun = [];
+      } else {
+        if (curRun.length === 0) curRun.push([wx1, wz1]);
+        curRun.push([wx2, wz2]);
+      }
+    }
+    if (curRun.length > 1) generated.push({ kind: 'fence', pts: curRun });
+  }
+  return generated;
+}
 
 export class BarrierBuilder {
   constructor(scene, textures) {
@@ -104,7 +204,28 @@ export class BarrierBuilder {
   }
 
   _buildBarriers() {
-    const barriers = [...(OSM_DATA.barriers || []), ...CAMPUS_PERIMETER_SUPPLEMENTS];
+    const roadSegs = buildCampusRoadSegments();
+    // Keep genuine campus-area OSM barriers (exclude off-campus suburbs, off-terrain edges, and road-crossing walls)
+    const rawOsm = (OSM_DATA.barriers || []).filter(bar => {
+      if (!bar.pts || bar.pts.length < 2) return false;
+      const inCampus = bar.pts.every(([x, z]) =>
+        x >= -112 && x <= 63.5 && z >= -95 && z <= 77 &&
+        x >= TERRAIN_BOUNDS.minX + 1.5 && x <= TERRAIN_BOUNDS.maxX - 1.5 &&
+        z >= TERRAIN_BOUNDS.minZ + 1.5 && z <= TERRAIN_BOUNDS.maxZ - 1.5
+      );
+      if (!inCampus) return false;
+      // Filter out walls that lie directly on top of primary/trunk highway centerlines (e.g. Commonwealth median)
+      const mid = bar.pts[Math.floor(bar.pts.length / 2)];
+      for (const s of roadSegs) {
+        if (!s.isPed && (s.hw === 'primary' || s.hw === 'trunk') && distToSeg(mid[0], mid[1], s.ax, s.az, s.bx, s.bz) < 0.95) {
+          return false;
+        }
+      }
+      return true;
+    });
+
+    const perimeterWalls = buildRoadFollowingPerimeterWalls(roadSegs, rawOsm);
+    const barriers = [...rawOsm, ...perimeterWalls];
     if (barriers.length === 0) return;
 
     const maroonGeos = [];

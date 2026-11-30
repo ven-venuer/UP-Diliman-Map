@@ -1,7 +1,99 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { OSM_DATA } from '../data/campusCatalog.js';
-import { getElevation } from '../data/elevation.js';
+import { TERRAIN_BOUNDS, getElevation } from '../data/elevation.js';
+
+const ROAD_BOUNDS = {
+  minX: TERRAIN_BOUNDS.minX + 0.65,
+  maxX: TERRAIN_BOUNDS.maxX - 0.65,
+  minZ: TERRAIN_BOUNDS.minZ + 0.65,
+  maxZ: TERRAIN_BOUNDS.maxZ - 0.65
+};
+
+function clipSegmentToBox(ax, az, bx, bz, box) {
+  let t0 = 0;
+  let t1 = 1;
+  const dx = bx - ax;
+  const dz = bz - az;
+  const p = [-dx, dx, -dz, dz];
+  const q = [ax - box.minX, box.maxX - ax, az - box.minZ, box.maxZ - az];
+  for (let i = 0; i < 4; i++) {
+    if (Math.abs(p[i]) < 1e-9) {
+      if (q[i] < 0) return null;
+    } else {
+      const r = q[i] / p[i];
+      if (p[i] < 0) {
+        if (r > t1) return null;
+        if (r > t0) t0 = r;
+      } else {
+        if (r < t0) return null;
+        if (r < t1) t1 = r;
+      }
+    }
+  }
+  return [
+    [ax + t0 * dx, az + t0 * dz],
+    [ax + t1 * dx, az + t1 * dz]
+  ];
+}
+
+function clipPolylineToBounds(pts, box = ROAD_BOUNDS) {
+  const runs = [];
+  let cur = [];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const seg = clipSegmentToBox(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], box);
+    if (!seg) {
+      if (cur.length > 1) runs.push(cur);
+      cur = [];
+      continue;
+    }
+    const [p0, p1] = seg;
+    if (cur.length === 0) {
+      cur.push(p0, p1);
+    } else {
+      const last = cur[cur.length - 1];
+      if (Math.hypot(p0[0] - last[0], p0[1] - last[1]) < 0.05) {
+        cur.push(p1);
+      } else {
+        if (cur.length > 1) runs.push(cur);
+        cur = [p0, p1];
+      }
+    }
+  }
+  if (cur.length > 1) runs.push(cur);
+  return runs;
+}
+
+function buildBuildingProximityCheck() {
+  const cell = 16;
+  const grid = new Map();
+  for (const b of OSM_DATA.buildings) {
+    const gx = Math.floor(b.cx / cell);
+    const gz = Math.floor(b.cz / cell);
+    const key = `${gx},${gz}`;
+    if (!grid.has(key)) grid.set(key, []);
+    grid.get(key).push([b.cx, b.cz]);
+  }
+  return (x, z, radius = 15) => {
+    const gx0 = Math.floor((x - radius) / cell);
+    const gx1 = Math.floor((x + radius) / cell);
+    const gz0 = Math.floor((z - radius) / cell);
+    const gz1 = Math.floor((z + radius) / cell);
+    const rSq = radius * radius;
+    for (let gx = gx0; gx <= gx1; gx++) {
+      for (let gz = gz0; gz <= gz1; gz++) {
+        const list = grid.get(`${gx},${gz}`);
+        if (!list) continue;
+        for (const [bx, bz] of list) {
+          const dx = bx - x;
+          const dz = bz - z;
+          if (dx * dx + dz * dz <= rSq) return true;
+        }
+      }
+    }
+    return false;
+  };
+}
 
 const PEDESTRIAN_HW = new Set(['footway', 'path', 'steps', 'pedestrian', 'cycleway', 'track']);
 const QH_PLAZA_BOX = { minX: -44.6, maxX: -34.2, minZ: -16.8, maxZ: -3.2 };
@@ -480,6 +572,8 @@ export class RoadBuilder {
     const arrowGeos = [];
 
     const nodes = OSM_DATA.roadNodes;
+    const hasBuildingNear = buildBuildingProximityCheck();
+    const isArterial = (hw) => hw === 'primary' || hw === 'secondary' || hw === 'trunk' || hw === 'tertiary';
     const isQhInterior = (x, z) =>
       x > QH_PLAZA_BOX.minX && x < QH_PLAZA_BOX.maxX && z > QH_PLAZA_BOX.minZ && z < QH_PLAZA_BOX.maxZ;
 
@@ -489,11 +583,25 @@ export class RoadBuilder {
 
       const isWalk = PEDESTRIAN_HW.has(road.hw);
       const w = roadWidth(road.hw);
-      const runs = isWalk
-        ? splitOutsideBox(rawPts, QH_PLAZA_BOX)
-        : road.hw === 'service'
-          ? splitOutsideBox(rawPts, QH_BUILDING_BOX)
-          : [rawPts];
+      const clippedRuns = clipPolylineToBounds(rawPts, ROAD_BOUNDS);
+      if (clippedRuns.length === 0) continue;
+
+      const runs = [];
+      for (const cr of clippedRuns) {
+        if (!isArterial(road.hw)) {
+          const mid = cr[Math.floor(cr.length / 2)];
+          const inOuterFringe = cr.some(([x, z]) => x > 118 || x < -146 || z > 98 || z < -102);
+          if (inOuterFringe && !hasBuildingNear(mid[0], mid[1], 14) && !hasBuildingNear(cr[0][0], cr[0][1], 14) && !hasBuildingNear(cr[cr.length - 1][0], cr[cr.length - 1][1], 14)) {
+            continue;
+          }
+        }
+        const split = isWalk
+          ? splitOutsideBox(cr, QH_PLAZA_BOX)
+          : road.hw === 'service'
+            ? splitOutsideBox(cr, QH_BUILDING_BOX)
+            : [cr];
+        runs.push(...split);
+      }
 
       for (const pts of runs) {
         if (pts.length < 2) continue;
@@ -685,6 +793,9 @@ export class RoadBuilder {
     for (const lot of OSM_DATA.parkings || []) {
       const raw = lot.outer;
       if (!raw || raw.length < 3) continue;
+      if (raw.some(([x, z]) => x < ROAD_BOUNDS.minX || x > ROAD_BOUNDS.maxX || z < ROAD_BOUNDS.minZ || z > ROAD_BOUNDS.maxZ)) {
+        continue;
+      }
 
       const vecs = raw.map(([x, z]) => new THREE.Vector2(x, z));
       if (THREE.ShapeUtils.isClockWise(vecs)) vecs.reverse();
@@ -832,8 +943,11 @@ export class RoadBuilder {
       if (!/university avenue|osmeña|osmena|m\. roxas|quirino|velasquez|regidor|carlos p\. garcia/i.test(name)) continue;
       if (PEDESTRIAN_HW.has(road.hw)) continue;
 
-      const pts = road.nodes.map(id => nodes[id]).filter(Boolean);
-      if (pts.length < 2 || !nearQuezon(pts)) continue;
+      const rawMarkPts = road.nodes.map(id => nodes[id]).filter(Boolean);
+      if (rawMarkPts.length < 2 || !nearQuezon(rawMarkPts)) continue;
+      const clippedMark = clipPolylineToBounds(rawMarkPts, ROAD_BOUNDS);
+      if (clippedMark.length === 0) continue;
+      const pts = clippedMark[0];
 
       const isUniv = /university avenue/i.test(name);
       const isOval = /osmeña|osmena|m\. roxas/i.test(name);
@@ -1042,8 +1156,9 @@ export class RoadBuilder {
 
       const midX = (a[0] + b[0]) / 2;
       const midZ = (a[1] + b[1]) / 2;
-      // Never spawn floating elevated beams inside the Academic Oval or central campus walkways
+      // Never spawn floating elevated beams inside the Academic Oval or outside terrain bounds
       if (Math.abs(midX) <= 65 && Math.abs(midZ) <= 70) continue;
+      if (midX < ROAD_BOUNDS.minX + 1 || midX > ROAD_BOUNDS.maxX - 1 || midZ < ROAD_BOUNDS.minZ + 1 || midZ > ROAD_BOUNDS.maxZ - 1) continue;
 
       const yA = getElevation(a[0], a[1]);
       const yB = getElevation(b[0], b[1]);

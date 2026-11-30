@@ -66,8 +66,8 @@ export function buildBocoboHall(b) {
   for (const [wy, wh] of [[floorY + 0.32, 0.36], [floorY + 0.88, 0.40], [floorY + 1.38, 0.38]]) {
     parts.addBox('glassGrid', coreW + 0.03, wh, coreD + 0.03, cx, wy, cz);
   }
-  // Solid dark concrete center wall pier on South front (holds UP Law seal medallion in `bocobo-hall/01`)
-  parts.addGroundedBox('coreGray', 0.92, floorY + 0.52, roofY, 0.12, cx, cz + coreD * 0.5 + 0.01);
+  // Solid dark concrete center wall pier on North front facing Magsaysay Ave (holds UP Law seal medallion in `bocobo-hall/01`)
+  parts.addGroundedBox('coreGray', 0.92, floorY + 0.52, roofY, 0.12, cx, cz - coreD * 0.5 - 0.01);
 
   // White 2nd-floor projecting gallery overhang slab + main top overhanging white roof fascia
   parts.addBox('concreteWhite', w + 0.18, 0.09, d + 0.18, cx, floorY + 0.56, cz);
@@ -95,17 +95,17 @@ export function buildBocoboHall(b) {
     }
   }
 
-  // Prominent Circular White UP Seal Medallion centered on South recessed wall (`01_ne_magsaysay_avenue_h191.jpg`)
+  // Prominent Circular White UP Seal Medallion centered on North recessed wall facing Magsaysay Ave (`01_ne_magsaysay_avenue_h191.jpg`)
   const medGeo = new THREE.CylinderGeometry(0.18, 0.18, 0.06, 14);
   medGeo.rotateX(Math.PI / 2);
-  medGeo.translate(cx, floorY + 1.18, cz + coreD * 0.5 + 0.05);
+  medGeo.translate(cx, floorY + 1.18, cz - coreD * 0.5 - 0.05);
   parts.add('concreteWhite', medGeo);
 
-  // Perimeter manicured hedges along South lawn & East entry plaza
+  // Perimeter manicured hedges along North Magsaysay Ave lawn & entry plaza
   const foliage = new FoliageCollector(8101);
-  foliage.addHedgeLine(minX - 0.1, maxZ + 0.16, maxX + 0.1, maxZ + 0.16, getElevation(cx, maxZ), 0.08, 0.09);
-  foliage.addShrub(minX - 0.18, getElevation(minX, cz), cz + 0.6, 0.09);
-  foliage.addShrub(maxX + 0.18, getElevation(maxX, cz), cz + 0.6, 0.09);
+  foliage.addHedgeLine(minX - 0.1, minZ - 0.16, maxX + 0.1, minZ - 0.16, getElevation(cx, minZ), 0.08, 0.09);
+  foliage.addShrub(minX - 0.18, getElevation(minX, cz), cz - 0.6, 0.09);
+  foliage.addShrub(maxX + 0.18, getElevation(maxX, cz), cz - 0.6, 0.09);
 
   const group = parts.buildGroup('Landmark_BocoboHall', mats);
   const foliageMesh = foliage.buildMesh();
@@ -117,7 +117,8 @@ export function buildBocoboHall(b) {
     fontFamily: 'system-ui, -apple-system, sans-serif',
     fontWeight: '700'
   });
-  sign.position.set(cx, roofY + 0.02, maxZ + 0.14);
+  sign.position.set(cx, roofY + 0.02, minZ - 0.14);
+  sign.rotation.y = Math.PI;
   group.add(sign);
 
   return group;

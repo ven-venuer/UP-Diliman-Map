@@ -405,6 +405,9 @@ export class TerrainBuilder {
   _buildOsmParkingOverlay() {
     const overlayGeos = [];
     for (const lot of OSM_DATA.parkings) {
+      if (!lot.outer || lot.outer.some(([x, z]) => x < TERRAIN_BOUNDS.minX + 0.5 || x > TERRAIN_BOUNDS.maxX - 0.5 || z < TERRAIN_BOUNDS.minZ + 0.5 || z > TERRAIN_BOUNDS.maxZ - 0.5)) {
+        continue;
+      }
       try {
         overlayGeos.push(makeTerrainShapeGeo(lot.outer, [], 0.14));
       } catch {
