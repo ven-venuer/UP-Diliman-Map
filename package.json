@@ -1,9 +1,9 @@
 {
-  "name": "up-diliman-3d-map",
+  "name": "lakbay",
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Interactive low-poly 3D campus map of the University of the Philippines Diliman",
+  "description": "Lakbay — a 1:1 low-poly 3D journey through the University of the Philippines Diliman campus",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
