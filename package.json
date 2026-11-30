@@ -1,9 +1,9 @@
 {
-  "name": "lakbay",
+  "name": "up-lakbay",
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Lakbay — a 1:1 low-poly 3D journey through the University of the Philippines Diliman campus",
+  "description": "UP Lakbay — a 1:1 low-poly 3D journey through the University of the Philippines Diliman campus",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
@@ -16,3 +16,4 @@
     "vite": "^6.0.0"
   }
 }
+

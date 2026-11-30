@@ -1,6 +1,6 @@
-[![Lakbay — UP Diliman](docs/banner.jpg)](https://up-diliman-map.vercel.app/)
+[![UP Lakbay — UP Diliman](docs/banner.jpg)](https://up-diliman-map.vercel.app/)
 
-# Lakbay
+# UP Lakbay
 
 > *lakbay* (n.) — Filipino: *journey, travel, exploration*
 
@@ -39,8 +39,8 @@ A 1:1 low-poly 3D journey through the **University of the Philippines Diliman** 
 ## Local Development
 
 ```bash
-git clone https://github.com/ven-venuer/lakbay.git
-cd lakbay
+git clone https://github.com/ven-venuer/up-lakbay.git
+cd up-lakbay
 npm install
 npm run dev
 ```
@@ -54,3 +54,4 @@ npm run build
 ## Attribution
 
 Map geometry and road network data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors.
+
