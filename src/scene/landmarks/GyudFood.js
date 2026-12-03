@@ -7,7 +7,7 @@ import {
   makeBrickTexture,
   makeStylizedConcreteTex,
   makeStylizedPaverTex
-} from './LandmarkUtils.js';
+} from './landmarkUtils.js';
 
 /**
  * Creates a crisp 2D canvas signboard for "GyudFood UP FOOD HUB" matching Street View.
