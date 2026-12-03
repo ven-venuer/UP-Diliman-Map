@@ -1,4 +1,4 @@
-[![UP Lakbay — UP Diliman](docs/banner.jpg)](https://up-diliman-map.vercel.app/)
+[![UP Lakbay — UP Diliman](docs/banner.jpg)](https://upd-lakbay.vercel.app/)
 
 # UP Lakbay
 
@@ -6,7 +6,7 @@
 
 A 1:1 low-poly 3D journey through the **University of the Philippines Diliman** campus, built with Three.js, Vite, and OpenStreetMap.
 
-[![Launch](https://img.shields.io/badge/Launch-up--diliman--map.vercel.app-7B1113?style=for-the-badge&logo=vercel&logoColor=white)](https://up-diliman-map.vercel.app/)
+[![Launch](https://img.shields.io/badge/Launch-upd--lakbay.vercel.app-7B1113?style=for-the-badge&logo=vercel&logoColor=white)](https://upd-lakbay.vercel.app/)
 [![Three.js](https://img.shields.io/badge/Three.js-0.170-18181B?style=for-the-badge&logo=threedotjs&logoColor=white)](https://threejs.org/)
 [![Vite](https://img.shields.io/badge/Vite-6.0-014421?style=for-the-badge&logo=vite&logoColor=white)](https://vitejs.dev/)
 [![OpenStreetMap](https://img.shields.io/badge/OpenStreetMap-Data-014421?style=for-the-badge&logo=openstreetmap&logoColor=white)](https://www.openstreetmap.org/)
