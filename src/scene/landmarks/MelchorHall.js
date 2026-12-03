@@ -25,7 +25,7 @@ export function buildMelchorHall(b) {
   const { minY, maxY } = getFootprintElevationRange(b.outer);
   const floorY = maxY + 0.06;
   const subBotY = minY - 0.65;
-  const totalH = 2.08; // 4 crisp stories on flanking wings
+  const totalH = 1.44; // 4 crisp stories on flanking wings (0.36/floor)
   const stories = 4;
   const floorH = totalH / stories;
 
@@ -88,21 +88,21 @@ export function buildMelchorHall(b) {
   const pFrontZ = -25.18;
   const pD = pFrontZ - pBackZ;
   const pCz = (pBackZ + pFrontZ) * 0.5;
-  const pDeckY = floorY + 0.26;
-  const pCeilingY = floorY + 2.08;
-  const pEntabTop = floorY + 2.38;
-  const pAtticTop = floorY + 2.54;
+  const pDeckY = floorY + 0.22;
+  const pCeilingY = floorY + 1.44;
+  const pEntabTop = floorY + 1.66;
+  const pAtticTop = floorY + 1.78;
 
   // Raised portico floor terrace grounded to subBotY
   parts.addGroundedBox('concreteCream', pW, subBotY, pDeckY, pD + 0.06, pCx, pCz);
 
   // Recessed 3-tier Interior Lobby Wall visible straight through open portico (Z = -26.68)
   parts.addGroundedBox('interiorDark', pW - 0.48, pDeckY, pCeilingY, 0.24, pCx, pBackZ + 0.14);
-  parts.addBox('glassSlate', pW - 0.54, 0.42, 0.08, pCx, pDeckY + 0.24, pBackZ + 0.24);
+  parts.addBox('glassSlate', pW - 0.54, 0.34, 0.08, pCx, pDeckY + 0.20, pBackZ + 0.24);
   for (const mullX of [pCx - 0.52, pCx - 0.18, pCx + 0.18, pCx + 0.52]) {
-    parts.addBox('concreteWhite', 0.035, 0.44, 0.06, mullX, pDeckY + 0.24, pBackZ + 0.26);
+    parts.addBox('concreteWhite', 0.035, 0.36, 0.06, mullX, pDeckY + 0.20, pBackZ + 0.26);
   }
-  for (const bandY of [pDeckY + 0.58, pDeckY + 1.08, pDeckY + 1.54]) {
+  for (const bandY of [pDeckY + 0.40, pDeckY + 0.74, pDeckY + 1.08]) {
     parts.addBox('concreteCream', pW - 0.48, 0.11, 0.22, pCx, bandY, pBackZ + 0.20);
   }
 
@@ -148,8 +148,8 @@ export function buildMelchorHall(b) {
   // ---------------------------------------------------------------------------
   // TERRACOTTA BRICK VERTICAL STAIRWELL TOWER (X: 13.75..14.35, Z: -26.72..-25.45)
   // ---------------------------------------------------------------------------
-  parts.addGroundedBox('terracotta', 0.60, subBotY, floorY + 2.18, 1.28, 14.05, -26.08);
-  parts.addBox('concreteWhite', 0.64, 0.05, 1.32, 14.05, floorY + 2.20, -26.08);
+  parts.addGroundedBox('terracotta', 0.60, subBotY, floorY + 1.54, 1.28, 14.05, -26.08);
+  parts.addBox('concreteWhite', 0.64, 0.05, 1.32, 14.05, floorY + 1.56, -26.08);
 
   // ---------------------------------------------------------------------------
   // EAST BRISE-SOLEIL SUN-BREAKER WING (X: 14.35..18.88, Z: -28.45..-26.70, set back behind brick tower)
@@ -187,7 +187,7 @@ export function buildMelchorHall(b) {
 
   // East End Terracotta Stairwell Tower (X: 18.88..19.59, aligned to ewMinZ..ewMaxZ)
   parts.addGroundedBox('terracotta', 0.72, subBotY, floorY + totalH + 0.06, 1.80, 19.24, -27.58);
-  for (const wy of [floorY + 0.84, floorY + 1.38]) {
+  for (const wy of [floorY + 0.58, floorY + 0.98]) {
     parts.addBox('glassSlate', 0.05, 0.24, 0.36, 19.61, wy, -27.58);
     parts.addBox('concreteWhite', 0.03, 0.28, 0.42, 19.595, wy, -27.58);
   }

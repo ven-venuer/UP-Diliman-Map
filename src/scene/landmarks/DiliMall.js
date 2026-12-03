@@ -32,7 +32,7 @@ export function buildDiliMall(b) {
   const spanX = maxX - minX;
   const spanZ = maxZ - minZ;
 
-  const wallH = 1.88;
+  const wallH = 1.36;
   const topY = floorY + wallH;
   const parts = new PartCollector();
 
@@ -64,8 +64,8 @@ export function buildDiliMall(b) {
   // Flat parapet deck + stepped penthouse utility core
   parts.add('pierWhite', makeExtrudedRingGeo(outer, holes, topY, topY + 0.12));
   parts.add('roofDeck', makeExtrudedRingGeo(outer, holes, topY + 0.06, topY + 0.11));
-  parts.addGroundedBox('whiteConcrete', spanX * 0.34, topY + 0.1, topY + 0.42, spanZ * 0.48, cx, cz);
-  parts.addGroundedBox('roofDeck', spanX * 0.36, topY + 0.42, topY + 0.48, spanZ * 0.5, cx, cz);
+  parts.addGroundedBox('whiteConcrete', spanX * 0.34, topY + 0.08, topY + 0.30, spanZ * 0.48, cx, cz);
+  parts.addGroundedBox('roofDeck', spanX * 0.36, topY + 0.30, topY + 0.35, spanZ * 0.5, cx, cz);
 
   // Maroon signage board backing along South Laurel Ave main facade
   const ent = findEntranceEdge(outer, cx, cz, 0, 1);

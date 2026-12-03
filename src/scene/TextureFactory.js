@@ -155,9 +155,6 @@ function createFacadeTextures(theme) {
     }
   }
 
-  addNoise(dCtx, size, size, 9, theme.seed + 7);
-  addNoise(bCtx, size, size, 8, theme.seed + 13);
-
   return {
     map: toTexture(diff, { isColor: true }),
     bumpMap: toTexture(bump, { isColor: false }),
@@ -192,7 +189,6 @@ function createRoofTextures(style) {
         dCtx.fillRect(c * cw, r * rh, 2, rh);
       }
     }
-    addNoise(dCtx, size, size, 16, 301);
   } else if (style === 'metal') {
     dCtx.fillStyle = '#475569';
     dCtx.fillRect(0, 0, size, size);
@@ -209,7 +205,6 @@ function createRoofTextures(style) {
       bCtx.fillStyle = '#f0f0f0';
       bCtx.fillRect(i * sw, 0, 3, size);
     }
-    addNoise(dCtx, size, size, 8, 401);
   } else {
     // Architectural concrete rooftop membrane
     dCtx.fillStyle = '#cfd6de';
@@ -230,8 +225,6 @@ function createRoofTextures(style) {
       dCtx.lineTo(size, p);
       dCtx.stroke();
     }
-    addNoise(dCtx, size, size, 14, 501);
-    addNoise(bCtx, size, size, 16, 502);
   }
 
   return {
@@ -282,18 +275,46 @@ function createGroundTexture(kind) {
     };
   }
 
-  // Water ripple bump texture
-  bCtx.fillStyle = '#808080';
-  bCtx.fillRect(0, 0, size, size);
-  for (let y = 0; y < size; y += 8) {
-    for (let x = 0; x < size; x += 8) {
-      const v = Math.round(128 + Math.sin((x / size) * Math.PI * 4) * Math.cos((y / size) * Math.PI * 4) * 55);
-      bCtx.fillStyle = `rgb(${v},${v},${v})`;
-      bCtx.fillRect(x, y, 8, 8);
+  // Smooth 512x512 layered water diffuse + wave ripple bump texture
+  const wSize = 512;
+  const wc = makeCanvas(wSize, wSize);
+  const wb = makeCanvas(wSize, wSize);
+  const wCtx = wc.getContext('2d');
+  const wbCtx = wb.getContext('2d');
+  const wImg = wCtx.createImageData(wSize, wSize);
+  const wbImg = wbCtx.createImageData(wSize, wSize);
+  const wd = wImg.data;
+  const wbd = wbImg.data;
+  const tau = Math.PI * 2;
+  for (let y = 0; y < wSize; y++) {
+    const ny = y / wSize;
+    for (let x = 0; x < wSize; x++) {
+      const nx = x / wSize;
+      const w1 = Math.sin((nx * 3 + ny * 2) * tau);
+      const w2 = Math.cos((nx * 5 - ny * 4) * tau);
+      const w3 = Math.sin((nx * 8 + ny * 7) * tau) * 0.5;
+      const w4 = Math.cos((nx * 11 - ny * 9) * tau) * 0.35;
+      const wave = (w1 + w2 + w3 + w4) / 2.85; // [-1, 1]
+      const caustic = Math.pow(Math.max(0, wave * 0.5 + 0.5), 2.4);
+
+      const idx = (y * wSize + x) * 4;
+      wd[idx] = Math.round(28 + caustic * 36);
+      wd[idx + 1] = Math.round(96 + caustic * 62);
+      wd[idx + 2] = Math.round(126 + caustic * 54);
+      wd[idx + 3] = 255;
+
+      const bVal = Math.max(0, Math.min(255, Math.round(128 + wave * 64)));
+      wbd[idx] = bVal;
+      wbd[idx + 1] = bVal;
+      wbd[idx + 2] = bVal;
+      wbd[idx + 3] = 255;
     }
   }
+  wCtx.putImageData(wImg, 0, 0);
+  wbCtx.putImageData(wbImg, 0, 0);
   return {
-    bumpMap: toTexture(b, { isColor: false, repeatX: 4, repeatY: 4 })
+    map: toTexture(wc, { isColor: true, repeatX: 6, repeatY: 6, anisotropy: 8 }),
+    bumpMap: toTexture(wb, { isColor: false, repeatX: 6, repeatY: 6, anisotropy: 8 })
   };
 }
 

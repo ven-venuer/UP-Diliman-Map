@@ -32,7 +32,7 @@ export function buildUniversityTheater(b) {
   const spanX = maxX - minX;
   const spanZ = maxZ - minZ;
 
-  const wallH = 1.62;
+  const wallH = 1.24;
   const topY = floorY + wallH;
   const parts = new PartCollector();
 
@@ -70,7 +70,7 @@ export function buildUniversityTheater(b) {
   const flyD = Math.min(spanZ * 0.34, 3.15);
   const flyX = cx;
   const flyZ = cz - spanZ * 0.16;
-  const flyTop = topY + 1.05;
+  const flyTop = topY + 0.68;
   parts.addGroundedBox('brick', flyW, topY, flyTop, flyD, flyX, flyZ);
   parts.addGroundedBox('fascia', flyW + 0.12, flyTop - 0.14, flyTop + 0.05, flyD + 0.12, flyX, flyZ);
   parts.addGroundedBox('roofDeck', flyW * 0.86, flyTop + 0.05, flyTop + 0.12, flyD * 0.86, flyX, flyZ);
@@ -90,7 +90,7 @@ export function buildUniversityTheater(b) {
     const towerW = Math.min(1.15, spanX * 0.2);
     const towerD = 1.25;
     const towerOff = centerW * 0.5 + towerW * 0.52;
-    const towerTop = topY + 0.42;
+    const towerTop = topY + 0.28;
     for (const side of [-1, 1]) {
       const tx = ent.midX + ent.tx * (towerOff * side) - ent.nx * 0.26;
       const tz = ent.midZ + ent.tz * (towerOff * side) - ent.nz * 0.26;
@@ -105,22 +105,22 @@ export function buildUniversityTheater(b) {
       const u = (k - 1) * (centerW * 0.29);
       const gx = ent.midX + ent.tx * u + ent.nx * 0.21;
       const gz = ent.midZ + ent.tz * u + ent.nz * 0.21;
-      parts.addGroundedBox('darkGlass', centerW * 0.23, floorY + 0.88, topY - 0.1, 0.1, gx, gz, ent.rotY);
-      parts.addGroundedBox('darkGlass', centerW * 0.24, floorY + 0.18, floorY + 0.68, 0.12, gx, gz, ent.rotY);
+      parts.addGroundedBox('darkGlass', centerW * 0.23, floorY + 0.68, topY - 0.08, 0.1, gx, gz, ent.rotY);
+      parts.addGroundedBox('darkGlass', centerW * 0.24, floorY + 0.16, floorY + 0.52, 0.12, gx, gz, ent.rotY);
     }
     for (let f = 0; f < 4; f++) {
       const u = (-0.5 + f / 3) * (centerW * 0.92);
       const fx = ent.midX + ent.tx * u + ent.nx * 0.24;
       const fz = ent.midZ + ent.tz * u + ent.nz * 0.24;
-      parts.addGroundedBox('fascia', 0.12, floorY + 0.78, topY + 0.04, 0.18, fx, fz, ent.rotY);
+      parts.addGroundedBox('fascia', 0.12, floorY + 0.60, topY + 0.04, 0.18, fx, fz, ent.rotY);
     }
 
     // Projecting thick grey pebble-wash concrete porte-cochere slab canopy
     const canopyD = 0.78;
     const cX = ent.midX + ent.nx * (canopyD * 0.55);
     const cZ = ent.midZ + ent.nz * (canopyD * 0.55);
-    parts.addBox('concreteWall', centerW + 0.24, 0.2, canopyD, cX, floorY + 0.74, cZ, 0, ent.rotY, 0);
-    parts.addBox('eaveDark', centerW + 0.12, 0.05, canopyD * 0.92, cX, floorY + 0.62, cZ, 0, ent.rotY, 0);
+    parts.addBox('concreteWall', centerW + 0.24, 0.18, canopyD, cX, floorY + 0.58, cZ, 0, ent.rotY, 0);
+    parts.addBox('eaveDark', centerW + 0.12, 0.05, canopyD * 0.92, cX, floorY + 0.47, cZ, 0, ent.rotY, 0);
   }
 
   // West pebble-wash concrete fascia canopy + louvre bay accent facing service road (06_w_service_h90.jpg)
@@ -129,8 +129,8 @@ export function buildUniversityTheater(b) {
     const wLen = Math.min(westEnt.len * 0.58, 2.2);
     const wx = westEnt.midX + westEnt.nx * 0.28;
     const wz = westEnt.midZ + westEnt.nz * 0.28;
-    parts.addBox('concreteWall', wLen, 0.34, 0.52, wx, floorY + 0.92, wz, 0, westEnt.rotY, 0);
-    parts.addGroundedBox('brick', wLen * 0.75, floorY + 0.04, floorY + 0.74, 0.14, westEnt.midX + westEnt.nx * 0.04, westEnt.midZ + westEnt.nz * 0.04, westEnt.rotY);
+    parts.addBox('concreteWall', wLen, 0.28, 0.52, wx, floorY + 0.72, wz, 0, westEnt.rotY, 0);
+    parts.addGroundedBox('brick', wLen * 0.75, floorY + 0.04, floorY + 0.56, 0.14, westEnt.midX + westEnt.nx * 0.04, westEnt.midZ + westEnt.nz * 0.04, westEnt.rotY);
   }
 
   const mats = {
@@ -156,7 +156,7 @@ export function buildUniversityTheater(b) {
     });
     sign.position.set(
       ent.midX + ent.nx * 0.97,
-      floorY + 0.74,
+      floorY + 0.58,
       ent.midZ + ent.nz * 0.97
     );
     sign.rotation.y = ent.faceYaw;

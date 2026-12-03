@@ -24,6 +24,7 @@ export class UIController {
       categoryChips: document.getElementById('category-chips'),
       // Unified Side Sheet
       sideSheet: document.getElementById('side-sheet'),
+      sheetGrabber: document.getElementById('sheet-grabber'),
       sheetTitle: document.getElementById('sheet-title'),
       sheetClose: document.getElementById('sheet-close'),
       sheetPlace: document.getElementById('sheet-place'),
@@ -59,14 +60,24 @@ export class UIController {
       toggleTraffic: document.getElementById('toggle-traffic'),
       toggleLabels: document.getElementById('toggle-labels'),
       toggleIkot: document.getElementById('toggle-ikot'),
+      togglePerf: document.getElementById('toggle-perf'),
       trafficLegend: document.getElementById('traffic-legend'),
-      // Bottom-right Controls
+      // Bottom-right Controls & Credits
+      streetviewBtn: document.getElementById('streetview-btn'),
+      pegmanGhost: document.getElementById('pegman-drag-ghost'),
+      recenterBtn: document.getElementById('recenter-btn'),
+      svBanner: document.getElementById('sv-banner'),
+      svExitBtn: document.getElementById('sv-exit-btn'),
       compassBtn: document.getElementById('compass-btn'),
       compassSvg: document.getElementById('compass-svg'),
       tiltBtn: document.getElementById('tilt-btn'),
       zoomIn: document.getElementById('zoom-in'),
       zoomOut: document.getElementById('zoom-out'),
-      coordReadout: document.getElementById('coord-readout')
+      coordReadout: document.getElementById('coord-readout'),
+      scaleLabel: document.getElementById('scale-label'),
+      scaleLine: document.getElementById('scale-line'),
+      creatorBtn: document.getElementById('creator-profile-btn'),
+      creditsPopover: document.getElementById('credits-popover')
     };
 
     this._buildCategoryChips();
@@ -204,6 +215,7 @@ export class UIController {
 
   closeSheet() {
     this._el.sideSheet.hidden = true;
+    this._el.sideSheet.classList.remove('sheet-expanded');
     document.body.classList.remove('sheet-open');
     this._setRailActive(null);
   }
@@ -232,6 +244,10 @@ export class UIController {
     document.querySelectorAll('.rail-item[data-rail]').forEach(btn => {
       btn.addEventListener('click', () => {
         const mode = btn.dataset.rail;
+        if (window.innerWidth <= 768 && !this._el.sideSheet.hidden && btn.classList.contains('active')) {
+          this.closeSheet();
+          return;
+        }
         if (mode === 'directions') {
           this._setRailActive('directions');
           this.openSheet('directions', 'Directions');
@@ -277,6 +293,31 @@ export class UIController {
         this.callbacks.onClearSelection?.();
       }
     });
+
+    this._el.sheetGrabber?.addEventListener('click', () => {
+      this._el.sideSheet.classList.toggle('sheet-expanded');
+    });
+
+    let swipeY = null;
+    this._el.sheetGrabber?.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 1) swipeY = e.touches[0].clientY;
+    }, { passive: true });
+    this._el.sheetGrabber?.addEventListener('touchend', (e) => {
+      if (swipeY == null || e.changedTouches.length === 0) return;
+      const dy = e.changedTouches[0].clientY - swipeY;
+      swipeY = null;
+      if (dy < -36) {
+        this._el.sideSheet.classList.add('sheet-expanded');
+      } else if (dy > 44) {
+        if (this._el.sideSheet.classList.contains('sheet-expanded')) {
+          this._el.sideSheet.classList.remove('sheet-expanded');
+        } else {
+          const wasPlace = !this._el.sheetPlace.hidden;
+          this.closeSheet();
+          if (wasPlace) this.callbacks.onClearSelection?.();
+        }
+      }
+    }, { passive: true });
 
     // Search bar
     this._el.searchInput.addEventListener('input', () => {
@@ -392,6 +433,14 @@ export class UIController {
       });
     });
 
+    document.querySelectorAll('[data-detail-mode]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const mode = btn.dataset.detailMode;
+        this.setDetailModeActive(mode);
+        this.callbacks.onDetailMode?.(mode);
+      });
+    });
+
     this._el.toggleLabels.addEventListener('click', () => {
       const next = !this._el.toggleLabels.classList.contains('active');
       this._el.toggleLabels.classList.toggle('active', next);
@@ -404,7 +453,54 @@ export class UIController {
       this.callbacks.onToggleIkot?.(next);
     });
 
-    // Bottom-right controls
+    this._el.togglePerf?.addEventListener('click', () => {
+      const next = !this._el.togglePerf.classList.contains('active');
+      this._el.togglePerf.classList.toggle('active', next);
+      this.callbacks.onTogglePerf?.(next);
+    });
+
+    // Bottom-right controls, Pegman drag-and-drop & Creator credits
+    let pegDrag = null;
+    this._el.streetviewBtn?.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      pegDrag = { startX: e.clientX, startY: e.clientY, lastX: e.clientX, dragging: false };
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (!pegDrag) return;
+      const dist = Math.hypot(e.clientX - pegDrag.startX, e.clientY - pegDrag.startY);
+      if (!pegDrag.dragging && dist >= 6) {
+        pegDrag.dragging = true;
+        if (this._el.pegmanGhost) this._el.pegmanGhost.hidden = false;
+        this.callbacks.onPegmanDragStart?.();
+      }
+      if (pegDrag.dragging) {
+        const tilt = Math.max(-18, Math.min(18, (e.clientX - pegDrag.lastX) * 1.4));
+        pegDrag.lastX = e.clientX;
+        if (this._el.pegmanGhost) {
+          this._el.pegmanGhost.style.left = `${e.clientX}px`;
+          this._el.pegmanGhost.style.top = `${e.clientY}px`;
+          this._el.pegmanGhost.style.transform = `translate(-50%, -85%) rotate(${tilt.toFixed(1)}deg)`;
+        }
+        this.callbacks.onPegmanDragMove?.(e.clientX, e.clientY);
+      }
+    });
+    const finishPegDrag = (e, cancelled = false) => {
+      if (!pegDrag) return;
+      const wasDragging = pegDrag.dragging;
+      pegDrag = null;
+      if (this._el.pegmanGhost) this._el.pegmanGhost.hidden = true;
+      if (!wasDragging) {
+        if (!cancelled) this.callbacks.onToggleStreetView?.();
+      } else {
+        this.callbacks.onPegmanDrop?.(e.clientX, e.clientY, cancelled);
+      }
+    };
+    window.addEventListener('pointerup', (e) => finishPegDrag(e, false));
+    window.addEventListener('pointercancel', (e) => finishPegDrag(e, true));
+
+    this._el.recenterBtn?.addEventListener('click', () => this.callbacks.onResetOverview?.());
+    this._el.svExitBtn?.addEventListener('click', () => this.callbacks.onExitStreetView?.());
     this._el.compassBtn.addEventListener('click', () => this.callbacks.onResetNorth?.());
     this._el.zoomIn.addEventListener('click', () => this.callbacks.onZoom?.(0.75));
     this._el.zoomOut.addEventListener('click', () => this.callbacks.onZoom?.(1.33));
@@ -416,15 +512,50 @@ export class UIController {
       }
     });
 
+    this._el.creatorBtn?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const opening = this._el.creditsPopover.hidden;
+      this._el.creditsPopover.hidden = !opening;
+      this._el.creatorBtn.setAttribute('aria-expanded', String(opening));
+    });
+
+    document.addEventListener('click', (e) => {
+      if (this._el.creditsPopover && !this._el.creditsPopover.hidden) {
+        if (!e.target.closest('.creator-anchor')) {
+          this._el.creditsPopover.hidden = true;
+          this._el.creatorBtn?.setAttribute('aria-expanded', 'false');
+        }
+      }
+    });
+
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         this._el.searchResults.hidden = true;
         this._el.searchBar.classList.remove('has-dropdown');
         this._el.layersPopover.hidden = true;
+        if (this._el.creditsPopover) {
+          this._el.creditsPopover.hidden = true;
+          this._el.creatorBtn?.setAttribute('aria-expanded', 'false');
+        }
         this.closeSheet();
         this.callbacks.onClearSelection?.();
       }
     });
+  }
+
+  setDetailModeActive(mode) {
+    document.querySelectorAll('[data-detail-mode]').forEach((b) => {
+      const active = b.dataset.detailMode === mode;
+      b.classList.toggle('active', active);
+      if (b.hasAttribute('aria-selected')) {
+        b.setAttribute('aria-selected', String(active));
+      }
+    });
+    if (this._el.tiltBtn) {
+      const is2d = mode === 'flat2d';
+      this._el.tiltBtn.textContent = is2d ? '2D' : '3D';
+      this._el.tiltBtn.classList.toggle('active', !is2d);
+    }
   }
 
   _renderSearchResults(matches) {
@@ -462,6 +593,13 @@ export class UIController {
     }
     this._el.searchResults.hidden = false;
     this._el.searchBar.classList.add('has-dropdown');
+  }
+
+  setStreetViewActive(active) {
+    this._el.streetviewBtn?.classList.toggle('active', Boolean(active));
+    if (this._el.svBanner) {
+      this._el.svBanner.hidden = !active;
+    }
   }
 
   _triggerRoute() {
@@ -544,11 +682,31 @@ export class UIController {
     this._el.routeSummary.hidden = false;
   }
 
-  updateCameraReadout(azimuthRad, lat, lon) {
+  updateCameraReadout(azimuthRad, lat, lon, metersPerPixel) {
     const deg = (azimuthRad * 180) / Math.PI;
     this._el.compassSvg.style.transform = `rotate(${deg.toFixed(1)}deg)`;
     if (lat != null && lon != null && this._el.coordReadout) {
       this._el.coordReadout.textContent = `${lat.toFixed(4)}° N, ${lon.toFixed(4)}° E`;
+    }
+    if (metersPerPixel > 0 && this._el.scaleLabel && this._el.scaleLine) {
+      const steps = [10, 20, 50, 100, 200, 500, 1000, 2000];
+      let chosen = steps[steps.length - 1];
+      let px = 80;
+      for (const m of steps) {
+        const w = m / metersPerPixel;
+        if (w >= 48 && w <= 112) {
+          chosen = m;
+          px = w;
+          break;
+        }
+        if (w > 112) {
+          chosen = m;
+          px = Math.min(112, Math.max(48, w));
+          break;
+        }
+      }
+      this._el.scaleLabel.textContent = chosen >= 1000 ? `${chosen / 1000} km` : `${chosen} m`;
+      this._el.scaleLine.style.width = `${Math.round(px)}px`;
     }
   }
 }

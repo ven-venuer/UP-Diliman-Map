@@ -112,7 +112,13 @@ export class TerrainBuilder {
     this.group = new THREE.Group();
     this.group.name = 'CampusTerrain';
     this.parkingOverlayMesh = null;
-    this.waterBump = textures.water.bumpMap;
+    this.waterMap = null;
+    this.waterBump = null;
+    this.cartoMesh = null;
+    this.cartoMat = null;
+    this.topGeo = null;
+    this.cartoOverlayMesh = null;
+    this.cartoOverlayMat = null;
 
     this._buildGroundBase();
     this._buildWaterSurfaces();
@@ -132,8 +138,8 @@ export class TerrainBuilder {
     const toY = (z) => ((z - minZ) / depth) * size;
     const scaleX = size / width;
 
-    // 1. Realistic lush tropical UP Diliman meadow/grass base (replaces pale off-white ground)
-    ctx.fillStyle = '#5a7946';
+    // 1. Clean solid UP Diliman meadow/grass base (crisp flat-shaded low-poly look)
+    ctx.fillStyle = '#688852';
     ctx.fillRect(0, 0, size, size);
 
     const drawPoly = (outer, holes = []) => {
@@ -157,42 +163,15 @@ export class TerrainBuilder {
     // 2. Campus parks, Academic Oval, Sunken Garden, forests, athletic pitches & oval track
     for (const p of OSM_DATA.parks) {
       if (p.kind === 'track') {
-        ctx.fillStyle = '#b3523b';
+        ctx.fillStyle = '#b8563f';
       } else if (p.kind === 'pitch' || p.kind === 'stadium') {
-        ctx.fillStyle = '#609149';
+        ctx.fillStyle = '#6b9c52';
       } else if (p.kind === 'forest' || p.kind === 'wood' || /arboretum/i.test(p.name || '')) {
-        ctx.fillStyle = '#3e6334';
+        ctx.fillStyle = '#486d3c';
       } else {
-        ctx.fillStyle = '#5b8a46';
+        ctx.fillStyle = '#65944e';
       }
       drawPoly(p.outer, p.holes || []);
-    }
-
-    // Multi-scale organic tropical ground variation (olive/dry grass, canopy shade greens, soil/leaf litter, fine turf grain)
-    let seed = 1337;
-    const nextRand = () => {
-      seed = (seed * 1664525 + 1013904223) >>> 0;
-      return seed / 4294967296;
-    };
-    const patchColors = [
-      'rgba(138, 146, 86, 0.14)',
-      'rgba(48, 78, 38, 0.16)',
-      'rgba(110, 96, 68, 0.10)'
-    ];
-    for (let i = 0; i < 950; i++) {
-      const gx = nextRand() * size;
-      const gy = nextRand() * size;
-      const r = 8 + nextRand() * 34;
-      ctx.fillStyle = patchColors[i % patchColors.length];
-      ctx.beginPath();
-      ctx.arc(gx, gy, r, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    for (let i = 0; i < 6500; i++) {
-      const sx = nextRand() * size;
-      const sy = nextRand() * size;
-      ctx.fillStyle = i % 3 === 0 ? 'rgba(34, 58, 26, 0.14)' : 'rgba(164, 174, 112, 0.10)';
-      ctx.fillRect(sx, sy, 2, 2);
     }
 
     // Lush sunlit-to-emerald Sunken Garden bowl radial gradient (all-green, zero brown/stripes)
@@ -219,16 +198,16 @@ export class TerrainBuilder {
     ctx.lineWidth = 2.5;
     for (const b of [...BUILDINGS, ...BACKGROUND_BUILDINGS]) {
       if (!b.outer || b.outer.length < 3 || b.isGroundLandmark) continue;
-      ctx.fillStyle = '#7d7b72';
-      ctx.strokeStyle = '#6e6c63';
+      ctx.fillStyle = '#858278';
+      ctx.strokeStyle = '#757268';
       drawPoly(b.outer, b.holes || []);
       ctx.stroke();
     }
 
     // 3. Open-air parking lots: dark asphalt-earth underlay blending cleanly under 3D curbed parking lots
     for (const lot of OSM_DATA.parkings) {
-      ctx.fillStyle = '#464c52';
-      ctx.strokeStyle = '#3a3f45';
+      ctx.fillStyle = '#4c5258';
+      ctx.strokeStyle = '#3f454b';
       ctx.lineWidth = 2;
       drawPoly(lot.outer, []);
       ctx.stroke();
@@ -236,7 +215,7 @@ export class TerrainBuilder {
 
     // 4. Water bodies (UP Lagoon, ponds) & Katipunan Creek / drainage channels
     for (const w of OSM_DATA.waters) {
-      ctx.fillStyle = '#2a5a73';
+      ctx.fillStyle = '#2d617a';
       ctx.strokeStyle = '#4d6858';
       ctx.lineWidth = 4.2;
       drawPoly(w.outer, w.holes || []);
@@ -268,32 +247,6 @@ export class TerrainBuilder {
     return tex;
   }
 
-  _createGroundBumpTexture() {
-    const size = 256;
-    const c = document.createElement('canvas');
-    c.width = size;
-    c.height = size;
-    const ctx = c.getContext('2d');
-    ctx.fillStyle = '#808080';
-    ctx.fillRect(0, 0, size, size);
-    let seed = 9001;
-    const rand = () => {
-      seed = (seed * 1664525 + 1013904223) >>> 0;
-      return seed / 4294967296;
-    };
-    for (let i = 0; i < 4200; i++) {
-      const v = Math.round(92 + rand() * 72);
-      ctx.fillStyle = `rgb(${v},${v},${v})`;
-      ctx.fillRect(rand() * size, rand() * size, 2, 2);
-    }
-    const bump = new THREE.CanvasTexture(c);
-    bump.wrapS = THREE.RepeatWrapping;
-    bump.wrapT = THREE.RepeatWrapping;
-    bump.repeat.set(95, 95);
-    bump.needsUpdate = true;
-    return bump;
-  }
-
   _buildGroundBase() {
     // Subdivided Copernicus DEM terrain mesh shared via TERRAIN_BOUNDS
     const { minX, maxX, minZ, maxZ, segX, segZ } = TERRAIN_BOUNDS;
@@ -322,16 +275,13 @@ export class TerrainBuilder {
     }
     topGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
     topGeo.computeVertexNormals();
+    this.topGeo = topGeo;
 
     const groundTex = this._createGroundSurfaceTexture(minX, width, minZ, depth);
-    const groundBump = this._createGroundBumpTexture();
-    const groundMat = new THREE.MeshStandardMaterial({
+    const groundMat = new THREE.MeshLambertMaterial({
       map: groundTex,
-      bumpMap: groundBump,
-      bumpScale: 0.038,
       vertexColors: true,
-      roughness: 0.96,
-      metalness: 0.0
+      flatShading: true
     });
     const topMesh = new THREE.Mesh(topGeo, groundMat);
     topMesh.receiveShadow = true;
@@ -340,13 +290,17 @@ export class TerrainBuilder {
     // Solid geological earth block underneath matching terrain edges
     const earthBase = new THREE.Mesh(
       new THREE.BoxGeometry(width + 2, 3.6, depth + 2),
-      new THREE.MeshStandardMaterial({ color: 0x5c4a3c, roughness: 0.98 })
+      new THREE.MeshLambertMaterial({ color: 0x5c4a3c, flatShading: true })
     );
     earthBase.position.set(cx, -8.8, cz);
     this.group.add(earthBase);
 
     // Build perimeter earth walls connecting terrain edge height down to -7.2
-    const wallMat = new THREE.MeshStandardMaterial({ color: 0x6b5645, roughness: 0.95, side: THREE.DoubleSide });
+    const wallMat = new THREE.MeshLambertMaterial({
+      color: 0x6b5645,
+      flatShading: true,
+      side: THREE.DoubleSide
+    });
     const skirtPos = [];
     const pushQuad = (ax, ay, az, bx, by, bz) => {
       const bot = -7.2;
@@ -383,14 +337,58 @@ export class TerrainBuilder {
         // Skip degenerate water ring
       }
     }
+
+    // Add subdivided 3D water ribbon geometry for creeks & lagoon channels
+    for (const s of OSM_DATA.streams) {
+      if (!s.pts || s.pts.length < 2) continue;
+      const pts = subdivideLine(s.pts, 1.5);
+      const halfW = s.kind === 'river' ? 0.26 : s.kind === 'canal' ? 0.18 : 0.14;
+      const pos = [];
+      const uvs = [];
+      let accum = 0;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const [x1, z1] = pts[i];
+        const [x2, z2] = pts[i + 1];
+        const dx = x2 - x1;
+        const dz = z2 - z1;
+        const len = Math.hypot(dx, dz);
+        if (len < 0.02) continue;
+        const nx = (-dz / len) * halfW;
+        const nz = (dx / len) * halfW;
+        const y1L = getElevation(x1 + nx, z1 + nz) + 0.035;
+        const y1R = getElevation(x1 - nx, z1 - nz) + 0.035;
+        const y2L = getElevation(x2 + nx, z2 + nz) + 0.035;
+        const y2R = getElevation(x2 - nx, z2 - nz) + 0.035;
+        const u0 = accum * 0.25;
+        accum += len;
+        const u1 = accum * 0.25;
+        pos.push(x1 + nx, y1L, z1 + nz, x1 - nx, y1R, z1 - nz, x2 + nx, y2L, z2 + nz);
+        uvs.push(0, u0, 1, u0, 0, u1);
+        pos.push(x1 - nx, y1R, z1 - nz, x2 - nx, y2R, z2 - nz, x2 + nx, y2L, z2 + nz);
+        uvs.push(1, u0, 1, u1, 0, u1);
+      }
+      if (pos.length > 0) {
+        const sg = new THREE.BufferGeometry();
+        sg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        sg.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+        sg.computeVertexNormals();
+        waterGeos.push(sg);
+      }
+    }
+
     if (waterGeos.length > 0) {
+      this.waterMap = this.textures?.water?.map || null;
+      this.waterBump = this.textures?.water?.bumpMap || null;
       const m = new THREE.Mesh(
         mergeGeometries(waterGeos, false),
         new THREE.MeshStandardMaterial({
-          color: 0x1e5c7a,
-          roughness: 0.15,
-          metalness: 0.36,
-          flatShading: true,
+          color: 0xffffff,
+          map: this.waterMap,
+          bumpMap: this.waterBump,
+          bumpScale: 0.035,
+          roughness: 0.14,
+          metalness: 0.22,
+          flatShading: false,
           polygonOffset: true,
           polygonOffsetFactor: -2,
           polygonOffsetUnits: -2
@@ -424,9 +422,10 @@ export class TerrainBuilder {
           emissiveIntensity: 0.25,
           transparent: true,
           opacity: 0.85,
+          depthWrite: false,
           polygonOffset: true,
-          polygonOffsetFactor: -2,
-          polygonOffsetUnits: -2,
+          polygonOffsetFactor: -5,
+          polygonOffsetUnits: -5,
           side: THREE.DoubleSide
         })
       );
@@ -442,7 +441,203 @@ export class TerrainBuilder {
     }
   }
 
+  _ensureCartoBasemap() {
+    if (this.cartoMesh) return;
+    const { minX, maxX, minZ, maxZ } = TERRAIN_BOUNDS;
+    const width = maxX - minX;
+    const depth = maxZ - minZ;
+    const size = 2048;
+
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
+
+    const toX = (x) => ((x - minX) / width) * size;
+    const toY = (z) => ((z - minZ) / depth) * size;
+
+    // 1. Google/Apple Maps neutral land base
+    ctx.fillStyle = '#F1F3F4';
+    ctx.fillRect(0, 0, size, size);
+
+    const drawPoly = (outer, holes = []) => {
+      if (!outer || outer.length < 3) return;
+      ctx.beginPath();
+      outer.forEach(([x, z], idx) => {
+        if (idx === 0) ctx.moveTo(toX(x), toY(z));
+        else ctx.lineTo(toX(x), toY(z));
+      });
+      ctx.closePath();
+      for (const h of holes) {
+        if (!h || h.length < 3) continue;
+        h.forEach(([x, z], idx) => {
+          if (idx === 0) ctx.moveTo(toX(x), toY(z));
+          else ctx.lineTo(toX(x), toY(z));
+        });
+        ctx.closePath();
+      }
+      ctx.fill('evenodd');
+    };
+
+    // 2. Parks, fields, forests, track
+    for (const p of OSM_DATA.parks) {
+      if (p.kind === 'track') {
+        ctx.fillStyle = '#E6C9B8';
+      } else if (p.kind === 'pitch' || p.kind === 'stadium') {
+        ctx.fillStyle = '#B9E4BC';
+      } else if (p.kind === 'forest' || p.kind === 'wood' || /arboretum/i.test(p.name || '')) {
+        ctx.fillStyle = '#B2DFB5';
+      } else {
+        ctx.fillStyle = '#C8E6C9';
+      }
+      drawPoly(p.outer, p.holes || []);
+    }
+
+    // 3. Parking lots
+    ctx.fillStyle = '#E5E8EC';
+    for (const lot of OSM_DATA.parkings || []) {
+      drawPoly(lot.outer, lot.holes || []);
+    }
+
+    // 4. Water polygons & streams
+    ctx.fillStyle = '#AADAFF';
+    ctx.strokeStyle = '#8ECAE6';
+    ctx.lineWidth = 2;
+    for (const w of OSM_DATA.waters || []) {
+      drawPoly(w.outer, w.holes || []);
+      ctx.stroke();
+    }
+
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = '#AADAFF';
+    for (const s of OSM_DATA.streams || []) {
+      if (!s.pts || s.pts.length < 2) continue;
+      ctx.lineWidth = s.kind === 'river' ? 5 : s.kind === 'canal' ? 3.5 : 2.5;
+      ctx.beginPath();
+      s.pts.forEach(([x, z], idx) => {
+        if (idx === 0) ctx.moveTo(toX(x), toY(z));
+        else ctx.lineTo(toX(x), toY(z));
+      });
+      ctx.stroke();
+    }
+
+    // 5. Two-pass cased OSM roads (walkways -> service -> local -> tertiary -> major highways)
+    const nodes = OSM_DATA.roadNodes || {};
+    const tiers = { walkway: [], service: [], local: [], tertiary: [], major: [] };
+    for (const r of OSM_DATA.roads || []) {
+      const pts = r.nodes?.map((id) => nodes[id]).filter(Boolean);
+      if (!pts || pts.length < 2) continue;
+      if (r.hw === 'trunk' || r.hw === 'primary' || r.hw === 'secondary') tiers.major.push(pts);
+      else if (r.hw === 'tertiary') tiers.tertiary.push(pts);
+      else if (r.hw === 'residential' || r.hw === 'unclassified') tiers.local.push(pts);
+      else if (r.hw === 'service') tiers.service.push(pts);
+      else tiers.walkway.push(pts);
+    }
+
+    const strokePaths = (paths, color, lineWidth) => {
+      if (paths.length === 0) return;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = lineWidth;
+      ctx.beginPath();
+      for (const pts of paths) {
+        pts.forEach(([x, z], idx) => {
+          if (idx === 0) ctx.moveTo(toX(x), toY(z));
+          else ctx.lineTo(toX(x), toY(z));
+        });
+      }
+      ctx.stroke();
+    };
+
+    // Walkways (subtle pale paths)
+    strokePaths(tiers.walkway, '#E3E6EB', 1.75);
+    // Casings
+    strokePaths(tiers.service, '#D5DAE0', 4.5);
+    strokePaths(tiers.local, '#D0D5DC', 6.5);
+    strokePaths(tiers.tertiary, '#D0D5DC', 8);
+    strokePaths(tiers.major, '#E0B44A', 10);
+    // Road fills
+    strokePaths(tiers.service, '#FFFFFF', 3.25);
+    strokePaths(tiers.local, '#FFFFFF', 5);
+    strokePaths(tiers.tertiary, '#FFFFFF', 6.5);
+    strokePaths(tiers.major, '#F9D67A', 7.75);
+
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 8;
+
+    this.cartoMat = new THREE.MeshBasicMaterial({
+      map: tex,
+      transparent: true,
+      opacity: 0,
+      depthWrite: true
+    });
+    const geo = new THREE.PlaneGeometry(width, depth);
+    geo.rotateX(-Math.PI / 2);
+    this.cartoMesh = new THREE.Mesh(geo, this.cartoMat);
+    this.cartoMesh.position.set((minX + maxX) / 2, 0, (minZ + maxZ) / 2);
+    this.cartoMesh.visible = false;
+    this.cartoMesh.name = 'CartoBasemap';
+    this.scene.add(this.cartoMesh);
+
+    if (this.topGeo) {
+      this.cartoOverlayMat = new THREE.MeshBasicMaterial({
+        map: tex,
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -4,
+        polygonOffsetUnits: -4
+      });
+      this.cartoOverlayMesh = new THREE.Mesh(this.topGeo, this.cartoOverlayMat);
+      this.cartoOverlayMesh.renderOrder = 1;
+      this.cartoOverlayMesh.visible = false;
+      this.cartoOverlayMesh.name = 'CartoDrapedOverlay';
+      this.group.add(this.cartoOverlayMesh);
+    }
+  }
+
+  prepareCartoBasemap() {
+    this._ensureCartoBasemap();
+  }
+
+  setCartoBlend(alpha) {
+    const a = Math.max(0, Math.min(1, alpha));
+    const s = a * a * (3 - 2 * a);
+
+    if (a <= 0.001) {
+      this.group.visible = true;
+      this.group.scale.y = 1;
+      if (this.cartoMesh) this.cartoMesh.visible = false;
+      if (this.cartoOverlayMesh) this.cartoOverlayMesh.visible = false;
+      return;
+    }
+
+    this.prepareCartoBasemap();
+    if (a >= 0.999) {
+      this.group.visible = false;
+      if (this.cartoOverlayMesh) this.cartoOverlayMesh.visible = false;
+      this.cartoMesh.visible = true;
+      this.cartoMat.opacity = 1;
+      this.cartoMat.transparent = false;
+      return;
+    }
+
+    this.group.visible = true;
+    this.group.scale.y = Math.max(0.001, 1 - s);
+    this.cartoMesh.visible = false;
+    if (this.cartoOverlayMesh) {
+      this.cartoOverlayMesh.visible = true;
+      this.cartoOverlayMat.opacity = s;
+    }
+  }
+
   update(elapsed) {
+    if (this.waterMap) {
+      this.waterMap.offset.x = (elapsed * 0.008) % 1;
+      this.waterMap.offset.y = (elapsed * 0.005) % 1;
+    }
     if (this.waterBump) {
       this.waterBump.offset.x = (elapsed * 0.02) % 1;
       this.waterBump.offset.y = (elapsed * 0.015) % 1;

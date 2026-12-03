@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { PartCollector, getFootprintElevationRange, makeFacadeSign } from './landmarkUtils.js';
 import { getElevation } from '../../data/elevation.js';
+import { loadModelIfPresent } from '../AssetLoader.js';
 
 // =========================================================================
 // Procedural Baked-AO & Painterly Canvas Textures (Three.js r170 SRGB)
@@ -388,7 +389,7 @@ export function buildQuezonHall(b) {
   for (const colX of [pFrontX + 0.26, pBackX - 0.26]) {
     for (const frac of [-0.31, -0.105, 0.105, 0.31]) {
       const colZ = pCz + frac * openSpanZ;
-      const cGeo = new THREE.CylinderGeometry(0.074, 0.088, colH + 0.02, 14);
+      const cGeo = new THREE.CylinderGeometry(0.074, 0.088, colH + 0.02, 20);
       cGeo.translate(colX, floorY + colH * 0.5, colZ);
       parts.add('cream', cGeo);
       parts.addBox('creamShade', 0.20, 0.05, 0.20, colX, floorY + 0.025, colZ);
@@ -406,7 +407,7 @@ export function buildQuezonHall(b) {
   brShape.quadraticCurveTo(1.18, 0.18, 1.62, 0.24);
   brShape.lineTo(1.62, -0.18);
   brShape.closePath();
-  const brGeo = new THREE.ExtrudeGeometry(brShape, { depth: 0.065, bevelEnabled: false, curveSegments: 8 });
+  const brGeo = new THREE.ExtrudeGeometry(brShape, { depth: 0.065, bevelEnabled: false, curveSegments: 20 });
   brGeo.rotateX(Math.PI / 2);
   brGeo.rotateY(-Math.PI / 2); // Local +Y protrudes toward -X (West); Z spans -1.62..+1.62
   const bPos = brGeo.attributes.position;
@@ -437,7 +438,7 @@ export function buildQuezonHall(b) {
     parts.addBox('interiorDark', 0.012, 0.11, 0.012, p.x, bridgeY + 0.055, p.z);
   }
   // Bronze/Gold UP Seal Medallion mounted at the center of the cantilevered balcony
-  const sealGeo = new THREE.CylinderGeometry(0.065, 0.065, 0.025, 14);
+  const sealGeo = new THREE.CylinderGeometry(0.065, 0.065, 0.025, 20);
   sealGeo.rotateZ(Math.PI / 2);
   sealGeo.translate(pCx + 0.125, bridgeY + 0.02, pCz);
   parts.add('goldCap', sealGeo);
@@ -652,8 +653,9 @@ export function buildQuezonHall(b) {
 
   // Stacked-Boulder Limestone Crag Mound (~46 faceted rocks) + Anatomical Bronze Oblation Statue (`obX = -39.12`)
   const obX = -39.12;
-  parts.addBox('cream', 0.84, 0.07, 1.12, obX, midPlazaY + 0.02, plazaCz);
-  parts.addGroundedBox('slateStone', 0.54, poolWaterY - 0.06, midPlazaY - 0.01, 0.84, obX + 0.14, plazaCz);
+  const oblationParts = new PartCollector();
+  oblationParts.addBox('cream', 0.84, 0.07, 1.12, obX, midPlazaY + 0.02, plazaCz);
+  oblationParts.addGroundedBox('slateStone', 0.54, poolWaterY - 0.06, midPlazaY - 0.01, 0.84, obX + 0.14, plazaCz);
 
   let rockSeed = 9187;
   const rRand = () => {
@@ -678,7 +680,7 @@ export function buildQuezonHall(b) {
       rg.rotateY(rRand() * Math.PI);
       rg.rotateX(rRand() * 0.8);
       rg.translate(obX + Math.cos(a) * dist, midPlazaY + 0.06 + ry, plazaCz + Math.sin(a) * dist);
-      parts.add(rockBuckets[(k + tierIdx) % 3], rg);
+      oblationParts.add(rockBuckets[(k + tierIdx) % 3], rg);
     }
   });
 
@@ -689,40 +691,40 @@ export function buildQuezonHall(b) {
     const foot = new THREE.Vector3(obX - 0.01 + s * 0.012, stY + 0.01, plazaCz + s * 0.030);
     const knee = new THREE.Vector3(obX + 0.015, stY + 0.14, plazaCz + s * 0.026);
     const hip = new THREE.Vector3(obX + 0.01, stY + 0.27, plazaCz + s * 0.024);
-    addPartCylinderBetween(parts, 'bronze', foot, knee, 0.018, 0.016, 6);
-    addPartCylinderBetween(parts, 'bronze', knee, hip, 0.024, 0.019, 6);
-    parts.addBox('bronze', 0.045, 0.018, 0.025, foot.x - 0.012, stY + 0.01, foot.z);
+    addPartCylinderBetween(oblationParts, 'bronze', foot, knee, 0.018, 0.016, 6);
+    addPartCylinderBetween(oblationParts, 'bronze', knee, hip, 0.024, 0.019, 6);
+    oblationParts.addBox('bronze', 0.045, 0.018, 0.025, foot.x - 0.012, stY + 0.01, foot.z);
   }
   const twig = new THREE.DodecahedronGeometry(0.034, 0);
   twig.scale(0.9, 1.4, 1.1);
   twig.translate(obX - 0.015, stY + 0.035, plazaCz);
-  parts.add('bronze', twig);
+  oblationParts.add('bronze', twig);
   // Pelvis -> Tapered Torso -> Broad Chest -> Solid Sculpted Neck -> Skyward Head
   const pelvis = new THREE.Vector3(obX + 0.01, stY + 0.26, plazaCz);
   const chest = new THREE.Vector3(obX + 0.045, stY + 0.44, plazaCz);
   const neckTop = new THREE.Vector3(obX + 0.058, stY + 0.495, plazaCz);
-  addPartCylinderBetween(parts, 'bronze', pelvis, chest, 0.044, 0.028, 7);
-  addPartCylinderBetween(parts, 'bronze', chest, neckTop, 0.020, 0.026, 6);
+  addPartCylinderBetween(oblationParts, 'bronze', pelvis, chest, 0.044, 0.028, 7);
+  addPartCylinderBetween(oblationParts, 'bronze', chest, neckTop, 0.020, 0.026, 6);
   const shoulders = new THREE.BoxGeometry(0.046, 0.034, 0.115);
   shoulders.rotateZ(-0.18);
   shoulders.translate(obX + 0.044, stY + 0.425, plazaCz);
-  parts.add('bronze', shoulders);
+  oblationParts.add('bronze', shoulders);
   const head = new THREE.DodecahedronGeometry(0.038, 0);
   head.scale(0.95, 1.18, 0.90);
   head.rotateZ(-0.42); // Tilted skyward
   head.translate(obX + 0.062, stY + 0.515, plazaCz);
-  parts.add('bronze', head);
+  oblationParts.add('bronze', head);
   // Articulated Outstretched & Slightly Raised Arms + Open Upturned Palms
   for (const s of [-1, 1]) {
     const sh = new THREE.Vector3(obX + 0.044, stY + 0.43, plazaCz + s * 0.052);
     const el = new THREE.Vector3(obX + 0.050, stY + 0.448, plazaCz + s * 0.155);
     const wr = new THREE.Vector3(obX + 0.038, stY + 0.472, plazaCz + s * 0.258);
-    addPartCylinderBetween(parts, 'bronze', sh, el, 0.016, 0.020, 6);
-    addPartCylinderBetween(parts, 'bronze', el, wr, 0.013, 0.016, 6);
+    addPartCylinderBetween(oblationParts, 'bronze', sh, el, 0.016, 0.020, 6);
+    addPartCylinderBetween(oblationParts, 'bronze', el, wr, 0.013, 0.016, 6);
     const palm = new THREE.BoxGeometry(0.026, 0.010, 0.038);
     palm.rotateX(s * -0.18);
     palm.translate(wr.x, wr.y + 0.004, wr.z + s * 0.018);
-    parts.add('bronze', palm);
+    oblationParts.add('bronze', palm);
   }
 
   // Flanking Maroon Flowering Shrubs around East Pool Terrace (`39a8d923.jpg`)
@@ -840,6 +842,22 @@ export function buildQuezonHall(b) {
 
   // Merge all PartCollector geometry & attach instanced subsurface-lit foliage
   const group = parts.buildGroup('Landmark_QuezonHall', mats);
+
+  const oblationMount = new THREE.Group();
+  oblationMount.name = 'OblationMount';
+  const oblationProc = oblationParts.buildGroup('OblationProcedural', mats);
+  oblationMount.add(oblationProc);
+  group.add(oblationMount);
+
+  if (typeof window !== 'undefined') {
+    loadModelIfPresent('oblation').then((model) => {
+      if (!model) return;
+      model.position.set(obX, midPlazaY + 0.05, plazaCz);
+      oblationProc.visible = false;
+      oblationMount.add(model);
+      window.dispatchEvent(new Event('upd-asset-loaded'));
+    });
+  }
 
   const makeInst = (geo, mat, matsArr, colorsArr = null) => {
     const inst = new THREE.InstancedMesh(geo, mat, matsArr.length);

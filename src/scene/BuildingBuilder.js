@@ -2,6 +2,13 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { BACKGROUND_BUILDINGS, BUILDINGS, CATEGORIES } from '../data/campusCatalog.js';
 import { ELEVATION_STATS, TERRAIN_BOUNDS, getElevation } from '../data/elevation.js';
+import {
+  appendStylizedBuilding,
+  buildGeometryFromPositions,
+  createBucketStore,
+  createStylizedMaterials
+} from './StylizedBuildingKit.js';
+import { optimizeStaticGroup } from './SceneOptimizer.js';
 import { buildPalmaHall } from './landmarks/PalmaHall.js';
 import { buildQuezonHall } from './landmarks/QuezonHall.js';
 import { buildCarillonTower } from './landmarks/CarillonTower.js';
@@ -29,8 +36,95 @@ import { buildCALNew } from './landmarks/CALNew.js';
 import { buildAbelardoHall } from './landmarks/AbelardoHall.js';
 import { buildPlaridelHall } from './landmarks/PlaridelHall.js';
 import { buildBocoboHall } from './landmarks/BocoboHall.js';
-import { buildSchoolOfEconomics } from './landmarks/SchoolOfEconomics.js';
+import { buildSchoolOfEconomics, buildUPSEMain } from './landmarks/SchoolOfEconomics.js';
 import { buildVirataSchoolBusiness } from './landmarks/VirataSchoolBusiness.js';
+import { buildAIT } from './landmarks/AIT.js';
+import { buildSOLAIR } from './landmarks/SOLAIR.js';
+import { buildSURP } from './landmarks/SURP.js';
+import { buildCFA } from './landmarks/CFA.js';
+import { buildGyudFood } from './landmarks/GyudFood.js';
+import { buildArchitecture } from './landmarks/Architecture.js';
+import { buildStatistics } from './landmarks/Statistics.js';
+import { buildOUR } from './landmarks/OUR.js';
+import { buildAdmissions } from './landmarks/Admissions.js';
+import { buildUPIS } from './landmarks/UPIS.js';
+import { buildCHE } from './landmarks/CHE.js';
+import { buildPAGASA } from './landmarks/PAGASA.js';
+import { buildInstituteOfBiology } from './landmarks/InstituteOfBiology.js';
+import { buildMarineScienceInstitute } from './landmarks/MarineScienceInstitute.js';
+import { buildIESM } from './landmarks/IESM.js';
+import { buildCSRC } from './landmarks/CSRC.js';
+import { buildEEEI } from './landmarks/EEEI.js';
+import { buildEEEI2 } from './landmarks/EEEI2.js';
+import { buildAECH } from './landmarks/AECH.js';
+import { buildDChE } from './landmarks/DChE.js';
+import { buildPhilippineGenomeCenter } from './landmarks/PhilippineGenomeCenter.js';
+import { buildNISMED } from './landmarks/NISMED.js';
+import { buildASTI } from './landmarks/ASTI.js';
+import { buildEEEB } from './landmarks/EEEB.js';
+import { buildUPHS } from './landmarks/UPHS.js';
+import { buildKalayaanHall } from './landmarks/KalayaanHall.js';
+import { buildBahayNgAlumni } from './landmarks/BahayNgAlumni.js';
+import { buildCHKGym } from './landmarks/CHKGym.js';
+import { buildGTToyota } from './landmarks/GTToyota.js';
+import { buildLagmayHall } from './landmarks/LagmayHall.js';
+import { buildUniversityHotel } from './landmarks/UniversityHotel.js';
+import { buildMolaveHall } from './landmarks/MolaveHall.js';
+import { buildYakalHall } from './landmarks/YakalHall.js';
+import { buildKamiaHall } from './landmarks/KamiaHall.js';
+import { buildRomuloHall } from './landmarks/RomuloHall.js';
+import { buildVarsityTrainingCenter } from './landmarks/VarsityTrainingCenter.js';
+import { buildJuinioHall } from './landmarks/JuinioHall.js';
+import { buildIEMEBuilding } from './landmarks/IEMEBuilding.js';
+import { buildMechEngDept } from './landmarks/MechEngDept.js';
+import { buildNCTS } from './landmarks/NCTS.js';
+import { buildUPFI } from './landmarks/UPFI.js';
+import { buildBentonHall } from './landmarks/BentonHall.js';
+import { buildIpilHall } from './landmarks/IpilHall.js';
+import { buildIlangIlangHall } from './landmarks/IlangIlangHall.js';
+import { buildSampaguitaHall } from './landmarks/SampaguitaHall.js';
+import { buildCSWCD } from './landmarks/CSWCD.js';
+import { buildSLIS } from './landmarks/SLIS.js';
+import { buildBalayKalinaw } from './landmarks/BalayKalinaw.js';
+import { buildMirandaHall } from './landmarks/MirandaHall.js';
+import { buildVidalTanHall } from './landmarks/VidalTanHall.js';
+import { buildAlbertHall } from './landmarks/AlbertHall.js';
+import { buildArchBldg2 } from './landmarks/ArchBldg2.js';
+import { buildExecutiveHouse } from './landmarks/ExecutiveHouse.js';
+import { buildVetHospital } from './landmarks/VetHospital.js';
+
+const ID_BUILDERS = {
+  'osm-rel-5768040': buildUPHS,
+  'osm-rel-536071': buildKalayaanHall,
+  'osm-way-27835934': buildBahayNgAlumni,
+  'osm-way-48348599': buildCHKGym,
+  'osm-way-97654139': buildGTToyota,
+  'osm-way-30605395': buildLagmayHall,
+  'osm-way-80346519': buildUniversityHotel,
+  'osm-way-30605411': buildMolaveHall,
+  'osm-way-37022557': buildYakalHall,
+  'osm-way-40671357': buildKamiaHall,
+  'osm-way-30605391': buildRomuloHall,
+  'osm-rel-12333468': buildVarsityTrainingCenter,
+  'osm-rel-71327': buildJuinioHall,
+  'osm-way-183168114': buildIEMEBuilding,
+  'osm-way-98329821': buildMechEngDept,
+  'osm-rel-2021715': buildNCTS,
+  'osm-way-149993740': buildUPFI,
+  'osm-way-33782702': buildBentonHall,
+  'osm-way-40622884': buildIpilHall,
+  'osm-way-126374390': buildIlangIlangHall,
+  'osm-way-40671358': buildSampaguitaHall,
+  'osm-way-98309750': buildCSWCD,
+  'osm-way-97654146': buildSLIS,
+  'osm-way-93885874': buildBalayKalinaw,
+  'osm-way-40670792': buildMirandaHall,
+  'osm-rel-7319915': buildVidalTanHall,
+  'osm-way-149993730': buildAlbertHall,
+  'osm-rel-1749294': buildArchBldg2,
+  'osm-way-117163471': buildExecutiveHouse,
+  'osm-way-126381528': buildVetHospital
+};
 
 const STANDALONE_CUSTOM_MODELS = new Set([
   'palma',
@@ -67,7 +161,32 @@ const STANDALONE_CUSTOM_MODELS = new Set([
   'plaridel',
   'bocobo',
   'economics',
-  'vsb'
+  'upse-main',
+  'vsb',
+  'ait',
+  'solair',
+  'surp',
+  'cfa',
+  'gyud-food',
+  'architecture',
+  'statistics',
+  'our',
+  'admissions',
+  'upis',
+  'che',
+  'observatory',
+  'biology',
+  'msi',
+  'iesm',
+  'csrc',
+  'eeei',
+  'eeei-2',
+  'aech',
+  'dche',
+  'pgc',
+  'nismed',
+  'asti',
+  'eeeb'
 ]);
 
 function ensureWinding(ring, wantClockwise) {
@@ -78,21 +197,48 @@ function ensureWinding(ring, wantClockwise) {
   return vecs;
 }
 
+function pointInRingXZ(x, z, ring) {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, zi] = ring[i];
+    const [xj, zj] = ring[j];
+    if ((zi > z) !== (zj > z) && x < ((xj - xi) * (z - zi)) / (zj - zi || 1e-12) + xi) {
+      inside = !inside;
+    }
+  }
+  return inside;
+}
+
 function getBuildingElevationRange(outer, cx, cz) {
   const baseY = getElevation(cx, cz);
   let minY = baseY;
   let maxY = baseY;
+  let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+  const sample = (x, z) => {
+    const y = getElevation(x, z);
+    if (y < minY) minY = y;
+    if (y > maxY) maxY = y;
+  };
   const len = outer.length;
   for (let i = 0; i < len; i++) {
     const [x0, z0] = outer[i];
-    const y0 = getElevation(x0, z0);
-    if (y0 < minY) minY = y0;
-    if (y0 > maxY) maxY = y0;
+    if (x0 < minX) minX = x0; if (x0 > maxX) maxX = x0;
+    if (z0 < minZ) minZ = z0; if (z0 > maxZ) maxZ = z0;
+    sample(x0, z0);
 
     const [x1, z1] = outer[(i + 1) % len];
-    const ym = getElevation(0.5 * (x0 + x1), 0.5 * (z0 + z1));
-    if (ym < minY) minY = ym;
-    if (ym > maxY) maxY = ym;
+    sample(0.5 * (x0 + x1), 0.5 * (z0 + z1));
+    if (Math.hypot(x1 - x0, z1 - z0) > 2.5) {
+      sample(0.75 * x0 + 0.25 * x1, 0.75 * z0 + 0.25 * z1);
+      sample(0.25 * x0 + 0.75 * x1, 0.25 * z0 + 0.75 * z1);
+    }
+  }
+  for (let ix = 1; ix <= 3; ix++) {
+    const gx = minX + ((maxX - minX) * ix) / 4;
+    for (let iz = 1; iz <= 3; iz++) {
+      const gz = minZ + ((maxZ - minZ) * iz) / 4;
+      if (pointInRingXZ(gx, gz, outer)) sample(gx, gz);
+    }
   }
   return { baseY, minY, maxY };
 }
@@ -100,10 +246,10 @@ function getBuildingElevationRange(outer, cx, cz) {
 function computeBuildingVerticalSpan(outer, h, cx, cz) {
   const { baseY, minY, maxY } = getBuildingElevationRange(outer, cx, cz);
   const nominalH = h || 1.2;
-  // Ground floor sits cleanly above highest uphill terrain corner while foundation extends below downhill side
-  const groundFloorY = maxY + 0.06;
+  // Ground floor sits cleanly above highest uphill/interior terrain sample while foundation extends below downhill side
+  const groundFloorY = maxY + 0.12;
   const topY = groundFloorY + nominalH;
-  const botY = minY - 0.95;
+  const botY = minY - 1.25;
   return { baseY, groundFloorY, minY, maxY, topY, botY, extrudeH: topY - botY };
 }
 
@@ -280,14 +426,14 @@ function expandRing(ring, amount) {
 }
 
 function makeHighlightGeo(b) {
-  const shape = new THREE.Shape(ensureWinding(expandRing(b.outer, 0.055), false));
+  const shape = new THREE.Shape(ensureWinding(expandRing(b.outer, 0.08), false));
   for (const hole of b.holes || []) {
     if (hole && hole.length >= 3) {
       shape.holes.push(new THREE.Path(ensureWinding(expandRing(hole, -0.045), true)));
     }
   }
   const { topY, botY } = computeBuildingVerticalSpan(b.outer, b.h || 1.2, b.cx, b.cz);
-  const hlTop = topY + 0.08;
+  const hlTop = topY + 0.22;
   const geo = new THREE.ExtrudeGeometry(shape, { depth: hlTop - botY, bevelEnabled: false, curveSegments: 3 });
   geo.rotateX(Math.PI / 2);
   geo.translate(0, hlTop, 0);
@@ -305,15 +451,30 @@ export class BuildingBuilder {
     this.group = new THREE.Group();
     this.group.name = 'CampusBuildings';
 
+    this.detailedGroup = new THREE.Group();
+    this.detailedGroup.name = 'Detailed3DBuildings';
+    this.group.add(this.detailedGroup);
+
+    this.blocks3dGroup = null;
+    this.blocks3dCatGroups = {};
+    this.blocks3dMats = [];
+    this._fadeMatCache = new WeakMap();
+    this.flat2dGroup = null;
+    this.flat2dCatGroups = {};
+    this.flat2dMaterials = [];
+    this.detailMode = 'high3d';
+
     this.categoryGroups = {};
     for (const cat of Object.keys(CATEGORIES)) {
       const cg = new THREE.Group();
       cg.name = `Cat_${cat}`;
       this.categoryGroups[cat] = cg;
-      this.group.add(cg);
+      this.detailedGroup.add(cg);
     }
 
-    // Shared texture materials (total ~8 materials instead of 800!)
+    this.stylizedMaterials = createStylizedMaterials();
+
+    // Shared texture materials (kept for observatory fallback & custom landmarks)
     this.facadeMaterials = {
       concreteClassic: this.textures.getFacadeMaterial('concreteClassic'),
       neoclassical: this.textures.getFacadeMaterial('neoclassical'),
@@ -356,6 +517,7 @@ export class BuildingBuilder {
     );
     this.hoverMesh.renderOrder = 8;
     this.hoverMesh.visible = false;
+    this.hoverMesh.userData.noBatch = true;
     this.group.add(this.hoverMesh);
 
     this.selectedMesh = new THREE.Mesh(
@@ -372,40 +534,32 @@ export class BuildingBuilder {
     );
     this.selectedMesh.renderOrder = 8;
     this.selectedMesh.visible = false;
+    this.selectedMesh.userData.noBatch = true;
     this.group.add(this.selectedMesh);
-
-    this.selectionRing = this._createSelectionRing();
-    this.group.add(this.selectionRing);
 
     this._spatialGrid = new Map();
     this._cellSize = 8;
+    this._colliderGrid = new Map();
+    this._colliderCell = 10;
+    this._facadeSigns = [];
+    this._lastSignCam = new THREE.Vector3(1e9, 1e9, 1e9);
 
     this._buildBackgroundMerged();
     this._buildInteractiveMerged();
     this._buildSpatialIndex();
+    this._buildColliderIndex();
     this._setupPointerEvents();
 
     this.scene.add(this.group);
   }
 
-  _createSelectionRing() {
-    const geo = new THREE.RingGeometry(1.0, 1.24, 28);
-    geo.rotateX(-Math.PI / 2);
-    const mat = new THREE.MeshBasicMaterial({
-      color: 0xfacc15,
-      side: THREE.DoubleSide,
-      transparent: true,
-      opacity: 0.92
-    });
-    const m = new THREE.Mesh(geo, mat);
-    m.position.y = 0.2;
-    m.visible = false;
-    return m;
-  }
-
   _buildBackgroundMerged() {
-    const wallBuckets = { concreteClassic: [], brickWarm: [], modernGlass: [], industrialLab: [] };
-    const roofBuckets = { concrete: [], terracotta: [], metal: [] };
+    const quadBuckets = [
+      createBucketStore(),
+      createBucketStore(),
+      createBucketStore(),
+      createBucketStore()
+    ];
 
     const minBx = TERRAIN_BOUNDS.minX + 0.5;
     const maxBx = TERRAIN_BOUNDS.maxX - 0.5;
@@ -417,65 +571,64 @@ export class BuildingBuilder {
         continue;
       }
       try {
-        const { roofGeo, wallGeo } = buildExtrudedParts(b.outer, b.holes, b.h, b.cx, b.cz);
-        if (wallGeo) (wallBuckets[b.facadeTheme] || wallBuckets.industrialLab).push(wallGeo);
-        if (roofGeo) (roofBuckets[b.roofStyle] || roofBuckets.concrete).push(roofGeo);
+        const qIdx = (b.cx >= 0 ? 1 : 0) + (b.cz >= 0 ? 2 : 0);
+        const span = computeBuildingVerticalSpan(b.outer, b.h, b.cx, b.cz);
+        appendStylizedBuilding(b, span, quadBuckets[qIdx], { isBackground: true });
       } catch {
         // Ignore degenerate OSM polygon
       }
     }
 
-    for (const [theme, geos] of Object.entries(wallBuckets)) {
-      if (geos.length === 0) continue;
-      const merged = mergeGeometries(geos, false);
-      const m = new THREE.Mesh(merged, this.facadeMaterials[theme]);
-      m.castShadow = true;
-      m.receiveShadow = true;
-      this.group.add(m);
-      geos.forEach(g => g.dispose());
-    }
-
-    for (const [style, geos] of Object.entries(roofBuckets)) {
-      if (geos.length === 0) continue;
-      const merged = mergeGeometries(geos, false);
-      const m = new THREE.Mesh(merged, this.roofMaterials[style]);
-      m.castShadow = true;
-      m.receiveShadow = true;
-      this.group.add(m);
-      geos.forEach(g => g.dispose());
-    }
+    quadBuckets.forEach((buckets, qi) => {
+      const qGroup = new THREE.Group();
+      qGroup.name = `BackgroundQuad_${qi}`;
+      for (const [key, arr] of Object.entries(buckets)) {
+        const geo = buildGeometryFromPositions(arr);
+        if (!geo) continue;
+        const m = new THREE.Mesh(geo, this.stylizedMaterials[key]);
+        m.castShadow = false;
+        m.receiveShadow = false;
+        qGroup.add(m);
+      }
+      if (qGroup.children.length > 0) {
+        optimizeStaticGroup(qGroup);
+        this.detailedGroup.add(qGroup);
+      }
+    });
   }
 
   _buildInteractiveMerged() {
-    // Group extruded buildings per category & material so category filtering is 1 boolean toggle & total draw calls stay ~24!
+    // Group extruded buildings per category & material so category filtering is 1 boolean toggle & draw calls stay lean
+    const bucketKeys = Object.keys(createBucketStore());
     const catBuckets = {};
     for (const cat of Object.keys(CATEGORIES)) {
-      catBuckets[cat] = {
-        walls: { concreteClassic: [], neoclassical: [], modernGlass: [], brickWarm: [], industrialLab: [] },
-        roofs: { concrete: [], terracotta: [], metal: [] },
-        hvacs: []
-      };
+      catBuckets[cat] = { ...createBucketStore(), hvacs: [] };
     }
 
     for (const b of BUILDINGS) {
       const cg = this.categoryGroups[b.category];
       if (!cg || b.isGroundLandmark) continue;
 
-      if (b.customModel) {
+      if (b.customModel || ID_BUILDERS[b.id]) {
         this._buildCustomLandmark(cg, b);
         continue;
       }
 
       try {
-        const { roofGeo, wallGeo, topY } = buildExtrudedParts(b.outer, b.holes, b.h, b.cx, b.cz);
+        const span = computeBuildingVerticalSpan(b.outer, b.h, b.cx, b.cz);
         const bucket = catBuckets[b.category];
-        if (wallGeo) (bucket.walls[b.facadeTheme] || bucket.walls.concreteClassic).push(wallGeo);
-        if (roofGeo) (bucket.roofs[b.roofStyle] || bucket.roofs.concrete).push(roofGeo);
+        appendStylizedBuilding(b, span, bucket, { isBackground: false });
 
         const bounds = ringBounds(b.outer);
-        if (bounds.w > 3.2 && bounds.d > 2.2) {
+        const nominalH = b.h || 1.2;
+        const isSmallPitched =
+          (b.category === 'dorm' || b.roofStyle === 'terracotta') &&
+          nominalH < 1.35 &&
+          (!b.holes || b.holes.length === 0) &&
+          b.outer.length === 4;
+        if (!isSmallPitched && bounds.w > 3.2 && bounds.d > 2.2) {
           const hvac = new THREE.BoxGeometry(0.9, 0.24, 0.7);
-          hvac.translate(b.cx, topY + 0.12, b.cz);
+          hvac.translate(b.cx, span.topY + 0.16, b.cz);
           bucket.hvacs.push(hvac.index ? hvac.toNonIndexed() : hvac);
         }
       } catch {
@@ -483,25 +636,22 @@ export class BuildingBuilder {
       }
     }
 
-    const hvacMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.7, metalness: 0.3 });
+    const hvacMat = new THREE.MeshStandardMaterial({
+      color: 0x94a3b8,
+      roughness: 0.72,
+      metalness: 0.22,
+      flatShading: true
+    });
 
     for (const [cat, bucket] of Object.entries(catBuckets)) {
       const cg = this.categoryGroups[cat];
-      for (const [theme, geos] of Object.entries(bucket.walls)) {
-        if (geos.length === 0) continue;
-        const m = new THREE.Mesh(mergeGeometries(geos, false), this.facadeMaterials[theme]);
-        m.castShadow = true;
+      for (const key of bucketKeys) {
+        const geo = buildGeometryFromPositions(bucket[key]);
+        if (!geo) continue;
+        const m = new THREE.Mesh(geo, this.stylizedMaterials[key]);
+        m.castShadow = key !== 'windowBand';
         m.receiveShadow = true;
         cg.add(m);
-        geos.forEach(g => g.dispose());
-      }
-      for (const [style, geos] of Object.entries(bucket.roofs)) {
-        if (geos.length === 0) continue;
-        const m = new THREE.Mesh(mergeGeometries(geos, false), this.roofMaterials[style]);
-        m.castShadow = true;
-        m.receiveShadow = true;
-        cg.add(m);
-        geos.forEach(g => g.dispose());
       }
       if (bucket.hvacs.length > 0) {
         const m = new THREE.Mesh(mergeGeometries(bucket.hvacs, false), hvacMat);
@@ -509,6 +659,19 @@ export class BuildingBuilder {
         cg.add(m);
         bucket.hvacs.forEach(g => g.dispose());
       }
+      optimizeStaticGroup(cg, { spatialSplit: true });
+      cg.traverse((obj) => {
+        if (obj.isMesh && obj.userData?.isFacadeSign) {
+          obj.updateMatrixWorld(true);
+          const pos = new THREE.Vector3();
+          obj.getWorldPosition(pos);
+          if (pos.lengthSq() < 1e-4 && obj.geometry) {
+            obj.geometry.computeBoundingBox();
+            obj.geometry.boundingBox?.getCenter(pos);
+          }
+          this._facadeSigns.push({ mesh: obj, x: pos.x, z: pos.z });
+        }
+      });
     }
   }
 
@@ -574,6 +737,13 @@ export class BuildingBuilder {
       return span;
     };
 
+    const idBuilder = ID_BUILDERS[b.id];
+    if (idBuilder) {
+      const built = idBuilder(b);
+      if (built) g.add(built);
+      return;
+    }
+
     if (b.customModel === 'quezon') {
       g.add(buildQuezonHall(b));
       return;
@@ -586,17 +756,6 @@ export class BuildingBuilder {
 
     if (b.customModel === 'carillon') {
       g.add(buildCarillonTower(b));
-      return;
-    }
-
-    if (b.customModel === 'observatory') {
-      const span = addExtruded(concreteMat, this.roofMaterials.concrete, 0.95);
-      const dome = new THREE.Mesh(
-        new THREE.SphereGeometry(0.95, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2),
-        domeMat
-      );
-      dome.position.set(b.cx, span.topY, b.cz);
-      add(dome);
       return;
     }
 
@@ -755,8 +914,46 @@ export class BuildingBuilder {
       return;
     }
 
+    if (b.customModel === 'upse-main') {
+      g.add(buildUPSEMain(b));
+      return;
+    }
+
     if (b.customModel === 'vsb') {
       g.add(buildVirataSchoolBusiness(b));
+      return;
+    }
+
+    const corridorBuilders = {
+      ait: buildAIT,
+      solair: buildSOLAIR,
+      surp: buildSURP,
+      cfa: buildCFA,
+      'gyud-food': buildGyudFood,
+      architecture: buildArchitecture,
+      statistics: buildStatistics,
+      our: buildOUR,
+      admissions: buildAdmissions,
+      upis: buildUPIS,
+      che: buildCHE,
+      observatory: buildPAGASA,
+      biology: buildInstituteOfBiology,
+      msi: buildMarineScienceInstitute,
+      iesm: buildIESM,
+      csrc: buildCSRC,
+      eeei: buildEEEI,
+      'eeei-2': buildEEEI2,
+      aech: buildAECH,
+      dche: buildDChE,
+      pgc: buildPhilippineGenomeCenter,
+      nismed: buildNISMED,
+      asti: buildASTI,
+      eeeb: buildEEEB
+    };
+    const buildCorridor = corridorBuilders[b.customModel];
+    if (buildCorridor) {
+      const built = buildCorridor(b);
+      if (built) g.add(built);
       return;
     }
   }
@@ -901,16 +1098,19 @@ export class BuildingBuilder {
     this.hoveredId = id;
     if (!id || id === this.selectedId) {
       this.hoverMesh.visible = false;
+      this.callbacks.onRequestRender?.();
       return;
     }
     const entry = this._byId.get(id);
     if (!entry || entry.building.isGroundLandmark || STANDALONE_CUSTOM_MODELS.has(entry.building.customModel)) {
       this.hoverMesh.visible = false;
+      this.callbacks.onRequestRender?.();
       return;
     }
     this.hoverMesh.geometry.dispose();
     this.hoverMesh.geometry = makeHighlightGeo(entry.building);
     this.hoverMesh.visible = true;
+    this.callbacks.onRequestRender?.();
   }
 
   setSelected(id) {
@@ -929,19 +1129,330 @@ export class BuildingBuilder {
       } else {
         this.selectedMesh.visible = false;
       }
-      const r = Math.max(1.8, Math.max(entry.bounds.w, entry.bounds.d) * 0.65);
-      this.selectionRing.position.set(b.cx, entry.maxY + 0.12, b.cz);
-      this.selectionRing.scale.set(r, 1, r);
-      this.selectionRing.visible = true;
     } else {
       this.selectedMesh.visible = false;
-      this.selectionRing.visible = false;
     }
+    this.callbacks.onRequestRender?.();
   }
 
   setNightMode(isNight) {
     for (const m of Object.values(this.facadeMaterials)) {
       m.emissiveIntensity = isNight ? 1.25 : 0.03;
+    }
+    this.stylizedMaterials.windowBand.emissiveIntensity = isNight ? 0.95 : 0.0;
+  }
+
+  _ensureBlocks3D() {
+    if (this.blocks3dGroup) return;
+    const grp = new THREE.Group();
+    grp.name = 'Blocks3DBuildings';
+
+    const campusWallMat = new THREE.MeshLambertMaterial({ color: 0xe4e7ec, emissive: 0xe8ecf0, emissiveIntensity: 0, flatShading: true });
+    const campusRoofMat = new THREE.MeshLambertMaterial({ color: 0xf5f7fa, emissive: 0xe8ecf0, emissiveIntensity: 0, flatShading: true });
+    const bgMat = new THREE.MeshLambertMaterial({ color: 0xdde1e6, emissive: 0xe8ecf0, emissiveIntensity: 0, flatShading: true });
+    this.blocks3dMats = [campusWallMat, campusRoofMat, bgMat];
+
+    const pushMassing = (outer, holes, botY, topY, wallArr, roofArr) => {
+      if (!outer || outer.length < 3) return;
+      const shape = new THREE.Shape(ensureWinding(outer, false));
+      for (const h of holes || []) {
+        if (h && h.length >= 3) shape.holes.push(new THREE.Path(ensureWinding(h, true)));
+      }
+      const raw = new THREE.ExtrudeGeometry(shape, { depth: Math.max(0.08, topY - botY), bevelEnabled: false, curveSegments: 2 });
+      raw.rotateX(Math.PI / 2);
+      raw.translate(0, topY, 0);
+      const geo = raw.index ? raw.toNonIndexed() : raw;
+      const pos = geo.attributes.position;
+      const norm = geo.attributes.normal;
+      for (let i = 0; i < pos.count; i += 3) {
+        const ny = (norm.getY(i) + norm.getY(i + 1) + norm.getY(i + 2)) / 3;
+        if (ny < -0.5) continue;
+        const target = ny > 0.5 && roofArr ? roofArr : wallArr;
+        for (let k = 0; k < 3; k++) {
+          target.push(pos.getX(i + k), pos.getY(i + k), pos.getZ(i + k));
+        }
+      }
+      raw.dispose();
+      if (geo !== raw) geo.dispose();
+    };
+
+    const catWalls = {};
+    const catRoofs = {};
+    for (const cat of Object.keys(CATEGORIES)) {
+      catWalls[cat] = [];
+      catRoofs[cat] = [];
+    }
+    for (const b of BUILDINGS) {
+      if (b.isGroundLandmark || !b.outer) continue;
+      try {
+        const topY = Math.max(0.38, b.h || 1.1);
+        pushMassing(b.outer, b.holes, 0, topY, catWalls[b.category], catRoofs[b.category]);
+      } catch {
+        // Skip invalid footprint
+      }
+    }
+    for (const cat of Object.keys(CATEGORIES)) {
+      const cg = new THREE.Group();
+      cg.name = `BlocksCat_${cat}`;
+      cg.visible = this.activeCategories.has(cat);
+      const wGeo = buildGeometryFromPositions(catWalls[cat]);
+      if (wGeo) {
+        const wm = new THREE.Mesh(wGeo, campusWallMat);
+        wm.castShadow = true;
+        wm.receiveShadow = true;
+        cg.add(wm);
+      }
+      const rGeo = buildGeometryFromPositions(catRoofs[cat]);
+      if (rGeo) {
+        const rm = new THREE.Mesh(rGeo, campusRoofMat);
+        rm.receiveShadow = true;
+        cg.add(rm);
+      }
+      this.blocks3dCatGroups[cat] = cg;
+      grp.add(cg);
+    }
+
+    const minBx = TERRAIN_BOUNDS.minX + 0.5;
+    const maxBx = TERRAIN_BOUNDS.maxX - 0.5;
+    const minBz = TERRAIN_BOUNDS.minZ + 0.5;
+    const maxBz = TERRAIN_BOUNDS.maxZ - 0.5;
+    const bgArr = [];
+    for (const b of BACKGROUND_BUILDINGS) {
+      if (!b.outer || b.outer.some(([x, z]) => x < minBx || x > maxBx || z < minBz || z > maxBz)) continue;
+      try {
+        const topY = Math.max(0.38, b.h || 1.1);
+        pushMassing(b.outer, b.holes, 0, topY, bgArr, null);
+      } catch {
+        // Skip invalid background footprint
+      }
+    }
+    const bgGeo = buildGeometryFromPositions(bgArr);
+    if (bgGeo) {
+      const bm = new THREE.Mesh(bgGeo, bgMat);
+      bm.receiveShadow = true;
+      grp.add(bm);
+    }
+
+    grp.visible = false;
+    this.blocks3dGroup = grp;
+    this.group.add(grp);
+  }
+
+  _ensureFlat2D() {
+    if (this.flat2dGroup) return;
+    const grp = new THREE.Group();
+    grp.name = 'Flat2DBuildings';
+
+    const pushFlat = (outer, holes, y, arr) => {
+      if (!outer || outer.length < 3) return;
+      const shape = new THREE.Shape(ensureWinding(outer, false));
+      for (const h of holes || []) {
+        if (h && h.length >= 3) shape.holes.push(new THREE.Path(ensureWinding(h, true)));
+      }
+      const raw = new THREE.ShapeGeometry(shape);
+      raw.rotateX(Math.PI / 2);
+      const geo = raw.index ? raw.toNonIndexed() : raw;
+      const pos = geo.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        arr.push(pos.getX(i), y, pos.getZ(i));
+      }
+      raw.dispose();
+      if (geo !== raw) geo.dispose();
+    };
+
+    const catArrs = {};
+    for (const cat of Object.keys(CATEGORIES)) catArrs[cat] = [];
+    for (const b of BUILDINGS) {
+      if (b.isGroundLandmark || !b.outer) continue;
+      try {
+        pushFlat(b.outer, b.holes, 0.025, catArrs[b.category]);
+      } catch {
+        // Skip invalid footprint
+      }
+    }
+
+    for (const [cat, info] of Object.entries(CATEGORIES)) {
+      const cg = new THREE.Group();
+      cg.name = `FlatCat_${cat}`;
+      cg.visible = this.activeCategories.has(cat);
+      const geo = buildGeometryFromPositions(catArrs[cat]);
+      if (geo) {
+        const mat = new THREE.MeshBasicMaterial({
+          color: new THREE.Color(info.color).lerp(new THREE.Color(0xe6ebf0), 0.86),
+          transparent: true,
+          opacity: 1,
+          polygonOffset: true,
+          polygonOffsetFactor: -3,
+          polygonOffsetUnits: -3
+        });
+        this.flat2dMaterials.push(mat);
+        const m = new THREE.Mesh(geo, mat);
+        m.renderOrder = 3;
+        cg.add(m);
+      }
+      this.flat2dCatGroups[cat] = cg;
+      grp.add(cg);
+    }
+
+    const minBx = TERRAIN_BOUNDS.minX + 0.5;
+    const maxBx = TERRAIN_BOUNDS.maxX - 0.5;
+    const minBz = TERRAIN_BOUNDS.minZ + 0.5;
+    const maxBz = TERRAIN_BOUNDS.maxZ - 0.5;
+    const bgArr = [];
+    for (const b of BACKGROUND_BUILDINGS) {
+      if (!b.outer || b.outer.some(([x, z]) => x < minBx || x > maxBx || z < minBz || z > maxBz)) continue;
+      try {
+        pushFlat(b.outer, b.holes, 0.018, bgArr);
+      } catch {
+        // Skip invalid background footprint
+      }
+    }
+    const bgGeo = buildGeometryFromPositions(bgArr);
+    if (bgGeo) {
+      const bgMat = new THREE.MeshBasicMaterial({
+        color: 0xe2e6eb,
+        transparent: true,
+        opacity: 1,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2
+      });
+      this.flat2dMaterials.push(bgMat);
+      const bm = new THREE.Mesh(bgGeo, bgMat);
+      bm.renderOrder = 2;
+      grp.add(bm);
+    }
+
+    grp.visible = false;
+    this.flat2dGroup = grp;
+    this.group.add(grp);
+  }
+
+  prewarmMode(mode) {
+    if (mode === 'blocks3d') this._ensureBlocks3D();
+    else if (mode === 'flat2d') this._ensureFlat2D();
+  }
+
+  prepareDetailMode(mode) {
+    if (mode === 'blocks3d' || this.detailMode === 'blocks3d') this._ensureBlocks3D();
+    if (mode === 'flat2d' || this.detailMode === 'flat2d') this._ensureFlat2D();
+    this.detailMode = mode;
+  }
+
+  _getFadeMats(group) {
+    if (this._fadeMatCache.has(group)) return this._fadeMatCache.get(group);
+    const list = [];
+    const seen = new Set();
+    group.traverse((obj) => {
+      if (!obj.material) return;
+      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+      for (const m of mats) {
+        if (!m || seen.has(m)) continue;
+        seen.add(m);
+        list.push({
+          mat: m,
+          origTransparent: m.transparent,
+          origOpacity: m.opacity ?? 1,
+          origDepthWrite: m.depthWrite
+        });
+      }
+    });
+    this._fadeMatCache.set(group, list);
+    return list;
+  }
+
+  _applyGroupFade(group, fade) {
+    if (!group) return;
+    if (fade <= 0.01) {
+      group.visible = false;
+      return;
+    }
+    group.visible = true;
+    const mats = this._getFadeMats(group);
+    if (fade >= 0.999) {
+      for (const e of mats) {
+        e.mat.transparent = e.origTransparent;
+        e.mat.opacity = e.origOpacity;
+        e.mat.depthWrite = e.origDepthWrite;
+      }
+      return;
+    }
+    for (const e of mats) {
+      e.mat.transparent = true;
+      e.mat.opacity = e.origOpacity * fade;
+      e.mat.depthWrite = fade > 0.55 ? e.origDepthWrite : false;
+    }
+  }
+
+  applyDetailModeTransition(fromMode, toMode, easedT) {
+    const get3DGroup = (m) => (m === 'blocks3d' ? this.blocks3dGroup : m === 'high3d' ? this.detailedGroup : null);
+    const setFlatOpacity = (op) => {
+      if (!this.flat2dGroup) return;
+      this.flat2dGroup.visible = op > 0.01;
+      for (const mat of this.flat2dMaterials) mat.opacity = op;
+    };
+    const setBlocksUnshade = (amount) => {
+      for (const m of this.blocks3dMats) {
+        m.emissiveIntensity = amount;
+      }
+    };
+    const smoothstep = (e0, e1, x) => {
+      const t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0)));
+      return t * t * (3 - 2 * t);
+    };
+
+    if (fromMode === toMode) {
+      setBlocksUnshade(0);
+      if (this.detailedGroup) {
+        this.detailedGroup.scale.y = 1;
+        this._applyGroupFade(this.detailedGroup, toMode === 'high3d' ? 1 : 0);
+      }
+      if (this.blocks3dGroup) {
+        this.blocks3dGroup.scale.y = 1;
+        this._applyGroupFade(this.blocks3dGroup, toMode === 'blocks3d' ? 1 : 0);
+      }
+      setFlatOpacity(toMode === 'flat2d' ? 1 : 0);
+      return;
+    }
+
+    if (toMode === 'flat2d') {
+      const outG = get3DGroup(fromMode);
+      const otherG = get3DGroup(fromMode === 'high3d' ? 'blocks3d' : 'high3d');
+      if (otherG) otherG.visible = false;
+      if (outG) {
+        outG.scale.y = Math.max(0.04, 1 - easedT * 0.96);
+        this._applyGroupFade(outG, 1 - smoothstep(0.18, 0.82, easedT));
+      }
+      setBlocksUnshade(fromMode === 'blocks3d' ? smoothstep(0, 0.65, easedT) * 0.55 : 0);
+      setFlatOpacity(smoothstep(0.15, 0.78, easedT));
+      return;
+    }
+
+    if (fromMode === 'flat2d') {
+      const inG = get3DGroup(toMode);
+      const otherG = get3DGroup(toMode === 'high3d' ? 'blocks3d' : 'high3d');
+      if (otherG) otherG.visible = false;
+      if (inG) {
+        inG.scale.y = 0.04 + easedT * 0.96;
+        this._applyGroupFade(inG, smoothstep(0.18, 0.82, easedT));
+      }
+      setBlocksUnshade(toMode === 'blocks3d' ? (1 - smoothstep(0.25, 0.9, easedT)) * 0.55 : 0);
+      setFlatOpacity(1 - smoothstep(0.22, 0.85, easedT));
+      return;
+    }
+
+    // Smooth cross-dissolve between blocks3d <-> high3d
+    setFlatOpacity(0);
+    setBlocksUnshade(0);
+    const outG = get3DGroup(fromMode);
+    const inG = get3DGroup(toMode);
+    if (outG) {
+      outG.scale.y = 1 - easedT * 0.35;
+      this._applyGroupFade(outG, 1 - smoothstep(0.0, 0.55, easedT));
+    }
+    if (inG) {
+      inG.scale.y = 0.65 + easedT * 0.35;
+      this._applyGroupFade(inG, smoothstep(0.35, 0.95, easedT));
     }
   }
 
@@ -950,15 +1461,105 @@ export class BuildingBuilder {
     for (const [cat, cg] of Object.entries(this.categoryGroups)) {
       cg.visible = this.activeCategories.has(cat);
     }
+    for (const [cat, cg] of Object.entries(this.blocks3dCatGroups)) {
+      cg.visible = this.activeCategories.has(cat);
+    }
+    for (const [cat, cg] of Object.entries(this.flat2dCatGroups)) {
+      cg.visible = this.activeCategories.has(cat);
+    }
   }
 
-  update(_dt, elapsed) {
-    if (this.selectionRing.visible) {
-      const entry = this._byId.get(this.selectedId);
-      if (entry) {
-        const pulse = 1 + Math.sin(elapsed * 4.2) * 0.06;
-        const r = Math.max(1.8, Math.max(entry.bounds.w, entry.bounds.d) * 0.65) * pulse;
-        this.selectionRing.scale.set(r, 1, r);
+  _buildColliderIndex() {
+    const addPoly = (outer, maxY, flatH) => {
+      if (!outer || outer.length < 3) return;
+      let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+      for (const [x, z] of outer) {
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (z < minZ) minZ = z;
+        if (z > maxZ) maxZ = z;
+      }
+      const rec = { outer, minX, maxX, minZ, maxZ, maxY, flatH };
+      const c0 = Math.floor((minX - 1) / this._colliderCell);
+      const c1 = Math.floor((maxX + 1) / this._colliderCell);
+      const r0 = Math.floor((minZ - 1) / this._colliderCell);
+      const r1 = Math.floor((maxZ + 1) / this._colliderCell);
+      for (let c = c0; c <= c1; c++) {
+        for (let r = r0; r <= r1; r++) {
+          const key = `${c},${r}`;
+          if (!this._colliderGrid.has(key)) this._colliderGrid.set(key, []);
+          this._colliderGrid.get(key).push(rec);
+        }
+      }
+    };
+
+    for (const b of BUILDINGS) {
+      if (b.isGroundLandmark || !b.outer) continue;
+      const entry = this._byId.get(b.id);
+      const span = entry ? entry.maxY : computeBuildingVerticalSpan(b.outer, b.h, b.cx, b.cz).topY;
+      addPoly(b.outer, span, Math.max(0.38, b.h || 1.1));
+    }
+    for (const b of BACKGROUND_BUILDINGS) {
+      if (!b.outer) continue;
+      const span = computeBuildingVerticalSpan(b.outer, b.h, b.cx, b.cz);
+      addPoly(b.outer, span.topY, Math.max(0.38, b.h || 1.1));
+    }
+  }
+
+  getBuildingRoofAt(x, z, pad = 0.35, flatBase = false) {
+    const key = `${Math.floor(x / this._colliderCell)},${Math.floor(z / this._colliderCell)}`;
+    const list = this._colliderGrid.get(key);
+    if (!list) return null;
+    const padSq = pad * pad;
+    let highest = null;
+
+    for (const rec of list) {
+      if (x < rec.minX - pad || x > rec.maxX + pad || z < rec.minZ - pad || z > rec.maxZ + pad) continue;
+      let inside = false;
+      const pts = rec.outer;
+      for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+        const [xi, zi] = pts[i];
+        const [xj, zj] = pts[j];
+        if ((zi > z) !== (zj > z) && x < ((xj - xi) * (z - zi)) / (zj - zi || 1e-9) + xi) {
+          inside = !inside;
+        }
+      }
+      if (!inside && pad > 0) {
+        for (let i = 0; i < pts.length; i++) {
+          const [ax, az] = pts[i];
+          const [bx, bz] = pts[(i + 1) % pts.length];
+          const dx = bx - ax;
+          const dz = bz - az;
+          const l2 = dx * dx + dz * dz;
+          const t = l2 > 1e-8 ? Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l2)) : 0;
+          const px = ax + t * dx;
+          const pz = az + t * dz;
+          if ((x - px) * (x - px) + (z - pz) * (z - pz) <= padSq) {
+            inside = true;
+            break;
+          }
+        }
+      }
+      if (inside) {
+        const y = flatBase ? rec.flatH : rec.maxY;
+        if (highest === null || y > highest) highest = y;
+      }
+    }
+    return highest;
+  }
+
+  update(_dt, _elapsed) {
+    if (this._facadeSigns.length > 0 && this.detailedGroup.visible) {
+      if (this.camera.position.distanceToSquared(this._lastSignCam) > 1.5) {
+        this._lastSignCam.copy(this.camera.position);
+        const cx = this.camera.position.x;
+        const cz = this.camera.position.z;
+        const maxDistSq = 54 * 54;
+        for (const s of this._facadeSigns) {
+          const dx = s.x - cx;
+          const dz = s.z - cz;
+          s.mesh.visible = dx * dx + dz * dz < maxDistSq;
+        }
       }
     }
   }

@@ -1023,7 +1023,7 @@ export function buildPalmaHall(b) {
     makeInst(unitBox, mats.cream, bsFinMats),
     makeInst(unitBox, mats.cream, wingColMats),
     makeInst(new THREE.CylinderGeometry(0.55, 0.95, 1, 7), matBark, trunkData),
-    makeInst(new THREE.DodecahedronGeometry(1, 0), matFoliage, puffData.map((p) => p.m), puffData.map((p) => p.c))
+    makeInst(new THREE.OctahedronGeometry(1, 0), matFoliage, puffData.map((p) => p.m), puffData.map((p) => p.c))
   );
 
   const headerMesh = new THREE.Mesh(

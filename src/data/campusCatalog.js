@@ -94,6 +94,7 @@ const CURATED_VENUES = [
     area: 'Commonwealth Ave',
     patterns: [/asian institute of tourism/i, /\bAIT\b/],
     anchor: [14.6606, 121.0611],
+    customModel: 'ait',
     facadeTheme: 'brickWarm',
     roofStyle: 'terracotta',
     description: 'UP Asian Institute of Tourism campus building along Commonwealth Avenue.'
@@ -109,6 +110,7 @@ const CURATED_VENUES = [
     area: 'E. Jacinto St',
     patterns: [/solair/i, /bonifacio hall/i, /labor and industrial/i],
     anchor: [14.6542, 121.0616],
+    customModel: 'solair',
     facadeTheme: 'concreteClassic',
     roofStyle: 'terracotta',
     description: 'Bonifacio Hall housing the UP School of Labor and Industrial Relations.'
@@ -124,6 +126,7 @@ const CURATED_VENUES = [
     area: 'E. Jacinto St',
     patterns: [/school of urban and regional planning/i],
     anchor: [14.6544, 121.0628],
+    customModel: 'surp',
     facadeTheme: 'modernGlass',
     roofStyle: 'concrete',
     description: 'Graduate school for urban, regional, and environmental planning.'
@@ -210,7 +213,7 @@ const CURATED_VENUES = [
   },
   {
     id: 'school-of-economics',
-    osmId: 'way-97654144',
+    osmId: 'rel-19698710',
     upcatNo: 9,
     name: 'School of Economics (Encarnacion Hall)',
     shortName: 'School of Economics',
@@ -218,27 +221,27 @@ const CURATED_VENUES = [
     category: 'academic',
     area: 'Osmeña Ave',
     patterns: [/school of economics/i, /encarnacion hall/i],
-    anchor: [14.6563, 121.0733],
-    customModel: 'economics',
-    facadeTheme: 'brickWarm',
+    anchor: [14.6561, 121.0737],
+    customModel: 'upse-main',
+    facadeTheme: 'modernGlass',
     roofStyle: 'concrete',
-    description: 'UP School of Economics overlooking the northeast curve of the Academic Oval.'
+    description: 'UP School of Economics (Encarnacion Hall) overlooking the northeast Academic Oval.'
   },
   {
     id: 'vsb',
-    osmId: 'rel-19698710',
+    osmId: 'way-30605393',
     upcatNo: 10,
     name: 'Cesar E. Virata School of Business',
     shortName: 'Virata School of Business',
     abbr: 'VSB',
     category: 'academic',
-    area: 'Osmeña Ave',
+    area: 'East Academic Oval',
     patterns: [/cesar.*virata/i, /school of business/i],
-    anchor: [14.6561, 121.0737],
+    anchor: [14.65529, 121.07345],
     customModel: 'vsb',
-    facadeTheme: 'modernGlass',
-    roofStyle: 'metal',
-    description: 'Cesar E. Virata School of Business near the northeast Academic Oval.'
+    facadeTheme: 'brickWarm',
+    roofStyle: 'concrete',
+    description: 'Cesar E.A. Virata School of Business (designed by Arch. Gabriel Formoso) along the east curve of the Academic Oval, fronted by Napoleon Abueva’s Spirit of Business sculpture.'
   },
   {
     id: 'upis',
@@ -251,6 +254,7 @@ const CURATED_VENUES = [
     area: 'Katipunan Ave / Regidor',
     patterns: [/integrated school 7-12/i],
     anchor: [14.6518, 121.0748],
+    customModel: 'upis',
     facadeTheme: 'brickWarm',
     roofStyle: 'terracotta',
     description: 'Laboratory K–12 school of the UP College of Education near Katipunan Ave.'
@@ -266,6 +270,7 @@ const CURATED_VENUES = [
     area: 'Regidor St',
     patterns: [/home economics/i, /alonso hall/i],
     anchor: [14.6512, 121.0735],
+    customModel: 'che',
     facadeTheme: 'brickWarm',
     roofStyle: 'terracotta',
     description: 'Alonso Hall and CHE complex along A. Ma. Regidor Street.'
@@ -329,6 +334,7 @@ const CURATED_VENUES = [
     area: 'E. Jacinto St',
     patterns: [/college of fine arts/i, /bartlett hall/i],
     anchor: [14.6512, 121.0630],
+    customModel: 'cfa',
     facadeTheme: 'brickWarm',
     roofStyle: 'terracotta',
     description: 'Bartlett Hall and studio buildings of the UP College of Fine Arts.'
@@ -344,6 +350,7 @@ const CURATED_VENUES = [
     area: 'E. de los Santos St',
     patterns: [/college of architecture/i],
     anchor: [14.6508, 121.0652],
+    customModel: 'architecture',
     facadeTheme: 'modernGlass',
     roofStyle: 'metal',
     description: 'UP College of Architecture design studios along E. de los Santos Street.'
@@ -359,6 +366,7 @@ const CURATED_VENUES = [
     area: 'Quirino / E. de los Santos',
     patterns: [/school of statistics/i],
     anchor: [14.6516, 121.0672],
+    customModel: 'statistics',
     facadeTheme: 'modernGlass',
     roofStyle: 'concrete',
     description: 'UP School of Statistics building near Quirino Ave and Velasquez St.'
@@ -652,6 +660,7 @@ const CURATED_VENUES = [
     area: 'E. de los Santos St',
     patterns: [/office of the university registrar/i],
     anchor: [14.6516, 121.0665],
+    customModel: 'our',
     facadeTheme: 'concreteClassic',
     roofStyle: 'concrete',
     description: 'Office of the University Registrar handling enrollment and academic records.'
@@ -667,9 +676,26 @@ const CURATED_VENUES = [
     area: 'E. de los Santos St',
     patterns: [/office of admissions/i],
     anchor: [14.6516, 121.0659],
+    customModel: 'admissions',
     facadeTheme: 'concreteClassic',
     roofStyle: 'concrete',
     description: 'Coordinates the UP College Admission Test (UPCAT) and university admissions.'
+  },
+  {
+    id: 'upse-auditorium',
+    osmId: 'way-97654144',
+    upcatNo: null,
+    name: 'UPSE Auditorium & Economics Library',
+    shortName: 'UPSE Auditorium',
+    abbr: 'UPSE-A',
+    category: 'academic',
+    area: 'Osmeña Ave',
+    patterns: [/upse auditorium/i, /economics library/i],
+    anchor: [14.65625, 121.07327],
+    customModel: 'economics',
+    facadeTheme: 'concreteClassic',
+    roofStyle: 'concrete',
+    description: 'UP School of Economics Auditorium and Economics Library.'
   },
   {
     id: 'gyud-food',
@@ -682,6 +708,7 @@ const CURATED_VENUES = [
     area: 'E. Jacinto St',
     patterns: [/gyud food/i],
     anchor: [14.6518, 121.0626],
+    customModel: 'gyud-food',
     facadeTheme: 'modernGlass',
     roofStyle: 'metal',
     description: 'Popular UP Diliman dining complex near the College of Fine Arts.'
@@ -972,7 +999,19 @@ function buildCatalog() {
     'way-808237897': 'pavilion-connector',
     'way-808237896': 'pavilion-connector',
     'way-129624173': 'pavilion-connector',
-    'way-209304069': 'grandstand'
+    'way-209304069': 'grandstand',
+    'rel-8092380': 'biology',
+    'rel-536080': 'msi',
+    'way-181103776': 'iesm',
+    'rel-1749293': 'csrc',
+    'way-30605408': 'eeei',
+    'way-183169386': 'eeei-2',
+    'way-28756784': 'aech',
+    'rel-8092950': 'dche',
+    'way-499040277': 'pgc',
+    'way-46918499': 'nismed',
+    'rel-1620275': 'asti',
+    'way-183246487': 'eeeb'
   };
 
   const seenNames = new Set(interactive.map(i => i.name.toLowerCase()));

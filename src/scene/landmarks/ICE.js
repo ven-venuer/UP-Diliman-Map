@@ -61,7 +61,7 @@ export function buildICE(b) {
   const { minY, maxY } = getFootprintElevationRange(b.outer);
   const floorY = maxY + 0.06;
   const subBotY = minY - 0.65;
-  const wallH = 1.98;
+  const wallH = 1.38;
 
   addFootprintFacade(parts, b.outer, b.holes, {
     floorY,
@@ -88,7 +88,7 @@ export function buildICE(b) {
     // 1. Giant Cantilevered Circular Canopy Disc (`r = 1.15`) + Underside Dark Soffit + Grid Steel Ceiling Rafters
     const discX = midX + nx * 0.72;
     const discZ = midZ + nz * 0.72;
-    const canopyY = floorY + 1.24;
+    const canopyY = floorY + 0.90;
     parts.addCylinder('concreteLight', 1.15, 1.15, 0.11, 18, discX, canopyY, discZ);
     parts.addCylinder('interiorDark', 1.09, 1.09, 0.035, 18, discX, canopyY - 0.06, discZ);
     // White steel ceiling rafter beams under disc matching 06_w_pardo_de_tavera_street_h90.jpg
@@ -103,21 +103,21 @@ export function buildICE(b) {
 
     // Twin slightly splayed white cylindrical support columns
     for (const side of [-0.42, 0.42]) {
-      const col = new THREE.CylinderGeometry(0.05, 0.045, 1.22, 8);
+      const col = new THREE.CylinderGeometry(0.05, 0.045, 0.88, 8);
       col.rotateZ(side > 0 ? -0.10 : 0.10);
       col.rotateY(rotY);
-      col.translate(discX + tx * side + nx * 0.28, floorY + 0.62, discZ + tz * side + nz * 0.28);
+      col.translate(discX + tx * side + nx * 0.28, floorY + 0.45, discZ + tz * side + nz * 0.28);
       parts.add('concreteLight', col);
     }
 
     // 2. Full-Height 6-Bay x 3-Row White-Mullioned Glass Curtain Lobby with Backlit Warm Interior
-    parts.addBox('interiorWarm', 1.98, 1.04, 0.04, midX + nx * 0.02, floorY + 0.56, midZ + nz * 0.02, 0, rotY, 0);
-    parts.addBox('glassBlue', 1.92, 1.00, 0.06, midX + nx * 0.04, floorY + 0.56, midZ + nz * 0.04, 0, rotY, 0);
-    parts.addBox('interiorDark', 0.44, 0.46, 0.07, midX + nx * 0.05, floorY + 0.25, midZ + nz * 0.05, 0, rotY, 0);
+    parts.addBox('interiorWarm', 1.98, 0.80, 0.04, midX + nx * 0.02, floorY + 0.43, midZ + nz * 0.02, 0, rotY, 0);
+    parts.addBox('glassBlue', 1.92, 0.78, 0.06, midX + nx * 0.04, floorY + 0.43, midZ + nz * 0.04, 0, rotY, 0);
+    parts.addBox('interiorDark', 0.44, 0.36, 0.07, midX + nx * 0.05, floorY + 0.20, midZ + nz * 0.05, 0, rotY, 0);
     for (const mxOff of [-0.80, -0.48, -0.16, 0.16, 0.48, 0.80]) {
-      parts.addBox('concreteLight', 0.028, 1.02, 0.08, midX + tx * mxOff + nx * 0.05, floorY + 0.56, midZ + tz * mxOff + nz * 0.05, 0, rotY, 0);
+      parts.addBox('concreteLight', 0.028, 0.78, 0.08, midX + tx * mxOff + nx * 0.05, floorY + 0.43, midZ + tz * mxOff + nz * 0.05, 0, rotY, 0);
     }
-    for (const myOff of [floorY + 0.34, floorY + 0.68, floorY + 1.02]) {
+    for (const myOff of [floorY + 0.28, floorY + 0.54, floorY + 0.80]) {
       parts.addBox('concreteLight', 1.94, 0.028, 0.08, midX + nx * 0.05, myOff, midZ + nz * 0.05, 0, rotY, 0);
     }
 

@@ -74,7 +74,7 @@ export function buildNIMBB(b) {
   const { minY, maxY } = getFootprintElevationRange(b.outer);
   const floorY = maxY + 0.06;
   const subBotY = minY - 0.65;
-  const wallH = 1.92;
+  const wallH = 1.32;
 
   addFootprintFacade(parts, b.outer, b.holes, {
     floorY,
@@ -109,40 +109,40 @@ export function buildNIMBB(b) {
     }
 
     // Cantilevered canopy + open backlit vestibule with 4-bay glass doors + 3 steps & handrails
-    parts.addBox('concreteGrey', 2.1, 0.09, 0.56, midX + nx * 0.28, floorY + 0.64, midZ + nz * 0.28, 0, rotY, 0);
-    parts.addBox('interiorWarm', 1.85, 0.56, 0.05, midX + nx * 0.02, floorY + 0.30, midZ + nz * 0.02, 0, rotY, 0);
-    parts.addBox('glassSlate', 1.56, 0.48, 0.06, midX + nx * 0.03, floorY + 0.28, midZ + nz * 0.03, 0, rotY, 0);
+    parts.addBox('concreteGrey', 2.1, 0.09, 0.56, midX + nx * 0.28, floorY + 0.50, midZ + nz * 0.28, 0, rotY, 0);
+    parts.addBox('interiorWarm', 1.85, 0.44, 0.05, midX + nx * 0.02, floorY + 0.24, midZ + nz * 0.02, 0, rotY, 0);
+    parts.addBox('glassSlate', 1.56, 0.38, 0.06, midX + nx * 0.03, floorY + 0.22, midZ + nz * 0.03, 0, rotY, 0);
     for (const dm of [-0.45, -0.15, 0.15, 0.45]) {
-      parts.addBox('mullionAlum', 0.025, 0.50, 0.07, midX + tx * dm + nx * 0.04, floorY + 0.28, midZ + tz * dm + nz * 0.04, 0, rotY, 0);
+      parts.addBox('mullionAlum', 0.025, 0.40, 0.07, midX + tx * dm + nx * 0.04, floorY + 0.22, midZ + tz * dm + nz * 0.04, 0, rotY, 0);
     }
     for (let st = 0; st < 3; st++) {
       const sy = floorY - (st / 3) * Math.max(0.06, floorY - southGroundY);
-      parts.addGroundedBox('concreteGrey', 2.0, subBotY, sy, 0.18, midX + nx * (0.20 + st * 0.18), midZ + nz * (0.20 + st * 0.18), rotY);
+      parts.addGroundedBox('concreteGrey', 1.9, subBotY, sy, 0.12, midX + nx * (0.12 + st * 0.11), midZ + nz * (0.12 + st * 0.11), rotY);
     }
-    for (const hs of [-0.94, 0.94]) {
+    for (const hs of [-0.90, 0.90]) {
       addAngledRail(
         parts, 'steelRail',
-        midX + tx * hs + nx * 0.18, floorY + 0.16, midZ + tz * hs + nz * 0.18,
-        midX + tx * hs + nx * 0.58, southGroundY + 0.16, midZ + tz * hs + nz * 0.58
+        midX + tx * hs + nx * 0.12, floorY + 0.16, midZ + tz * hs + nz * 0.12,
+        midX + tx * hs + nx * 0.36, southGroundY + 0.16, midZ + tz * hs + nz * 0.36
       );
     }
 
-    // Multi-cluster flowering hedge bed + 2 ornamental palms + foreground dark-granite monument sign
+    // Multi-cluster flowering hedge bed + 2 ornamental palms + foreground dark-granite monument sign (kept on terrace, clear of parking)
     const hedgePts = [];
-    for (let k = 0; k < 6; k++) {
-      const hx = midX - tx * (0.65 + k * 0.30) + nx * 0.62;
-      const hz = midZ - tz * (0.65 + k * 0.30) + nz * 0.62;
+    for (let k = 0; k < 5; k++) {
+      const hx = midX - tx * (0.75 + k * 0.25) + nx * 0.34;
+      const hz = midZ - tz * (0.75 + k * 0.25) + nz * 0.34;
       hedgePts.push([hx, getElevation(hx, hz) + 0.10, hz]);
     }
-    addFoliageClusters(parts, hedgePts, 0.10, 0.16);
-    for (const ps of [-1.85, -2.55]) {
-      const px = midX + tx * ps + nx * 0.58;
-      const pz = midZ + tz * ps + nz * 0.58;
+    addFoliageClusters(parts, hedgePts, 0.08, 0.13);
+    for (const ps of [-1.85, -2.35]) {
+      const px = midX + tx * ps + nx * 0.32;
+      const pz = midZ + tz * ps + nz * 0.32;
       addPalmTree(parts, px, getElevation(px, pz), pz, 0.92, ps);
     }
 
-    const sigX = midX + tx * 1.45 + nx * 0.78;
-    const sigZ = midZ + tz * 1.45 + nz * 0.78;
+    const sigX = midX + tx * 1.45 + nx * 0.40;
+    const sigZ = midZ + tz * 1.45 + nz * 0.40;
     const sigY = getElevation(sigX, sigZ);
     parts.addGroundedBox('interiorDark', 1.05, subBotY, sigY + 0.24, 0.18, sigX, sigZ, rotY);
     signPos = { x: sigX + nx * 0.11, y: sigY + 0.14, z: sigZ + nz * 0.11, yaw: faceYaw };

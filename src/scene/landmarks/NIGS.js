@@ -69,14 +69,14 @@ export function buildNIGS(b) {
   const { minY, maxY } = getFootprintElevationRange(b.outer);
   const floorY = maxY + 0.08;
   const subBotY = minY - 0.65;
-  const wallH = 1.98;
-  const crownBaseY = floorY + 1.48;
+  const wallH = 1.42;
+  const crownBaseY = floorY + 1.06;
 
   // Lower terracotta brick walls + punched bays + crisp white vertical piers matching exact polygon + hole
   addFootprintFacade(parts, b.outer, b.holes, {
     floorY,
     subBotY,
-    wallH: 1.48,
+    wallH: 1.06,
     stories: 2,
     bayTarget: 0.92,
     windowStyle: 'punched',
@@ -143,17 +143,17 @@ export function buildNIGS(b) {
     const { midX, midZ, nx, nz, tx, tz, rotY, faceYaw } = frontEdge;
 
     // 1. Hollow Recessed Center Lobby + 4-Bay Aluminum-Framed Glass Doors
-    parts.addBox('interiorWarm', 1.66, 0.78, 0.04, midX + nx * 0.015, floorY + 0.41, midZ + nz * 0.015, 0, rotY, 0);
-    parts.addBox('glassSlate', 1.48, 0.64, 0.06, midX + nx * 0.03, floorY + 0.34, midZ + nz * 0.03, 0, rotY, 0);
+    parts.addBox('interiorWarm', 1.66, 0.56, 0.04, midX + nx * 0.015, floorY + 0.30, midZ + nz * 0.015, 0, rotY, 0);
+    parts.addBox('glassSlate', 1.48, 0.48, 0.06, midX + nx * 0.03, floorY + 0.26, midZ + nz * 0.03, 0, rotY, 0);
     for (const dm of [-0.50, -0.17, 0.17, 0.50]) {
-      parts.addBox('mullionAlum', 0.025, 0.65, 0.07, midX + tx * dm + nx * 0.04, floorY + 0.34, midZ + tz * dm + nz * 0.04, 0, rotY, 0);
+      parts.addBox('mullionAlum', 0.025, 0.49, 0.07, midX + tx * dm + nx * 0.04, floorY + 0.26, midZ + tz * dm + nz * 0.04, 0, rotY, 0);
     }
-    parts.addBox('mullionAlum', 1.50, 0.03, 0.07, midX + nx * 0.04, floorY + 0.52, midZ + nz * 0.04, 0, rotY, 0);
+    parts.addBox('mullionAlum', 1.50, 0.03, 0.07, midX + nx * 0.04, floorY + 0.38, midZ + nz * 0.04, 0, rotY, 0);
 
-    // 2. Projecting White Concrete Canopy (`floorY + 0.84`) + Twin Flush Support Columns
-    parts.addBox('concreteWhite', 2.00, 0.13, 0.52, midX + nx * 0.26, floorY + 0.84, midZ + nz * 0.26, 0, rotY, 0);
+    // 2. Projecting White Concrete Canopy (`floorY + 0.62`) + Twin Flush Support Columns
+    parts.addBox('concreteWhite', 2.00, 0.11, 0.52, midX + nx * 0.26, floorY + 0.62, midZ + nz * 0.26, 0, rotY, 0);
     for (const s of [-0.84, 0.84]) {
-      parts.addGroundedBox('concreteWhite', 0.14, floorY - 0.05, floorY + 0.84, 0.14, midX + tx * s + nx * 0.38, midZ + tz * s + nz * 0.38, rotY);
+      parts.addGroundedBox('concreteWhite', 0.14, floorY - 0.05, floorY + 0.62, 0.14, midX + tx * s + nx * 0.38, midZ + tz * s + nz * 0.38, rotY);
     }
 
     // 3. Compact 3-Step Entrance Strictly Inside the Recess (`max dOut = 0.24`, zero driveway overlap!)
@@ -188,7 +188,7 @@ export function buildNIGS(b) {
 
     signPos = {
       x: midX + nx * 0.54,
-      y: floorY + 0.84,
+      y: floorY + 0.62,
       z: midZ + nz * 0.54,
       yaw: faceYaw
     };

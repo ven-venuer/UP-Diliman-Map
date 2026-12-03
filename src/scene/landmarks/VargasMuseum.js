@@ -32,7 +32,7 @@ export function buildVargasMuseum(b) {
   const spanX = maxX - minX;
   const spanZ = maxZ - minZ;
 
-  const wallH = 1.48;
+  const wallH = 1.18;
   const topY = floorY + wallH;
   const parts = new PartCollector();
 
@@ -89,10 +89,12 @@ export function buildVargasMuseum(b) {
     parts.addGroundedBox('column', colW, colBot, colTop, colW, cx + insetOffX, cz + pz);
   }
 
-  // Low concrete planter/parapet walls along terrace perimeter corners
+  // Low concrete planter/parapet walls along terrace perimeter corners + NE Museum Cafe corner enclosure
   parts.addGroundedBox('parapet', 0.92, floorY + 0.06, floorY + 0.32, 0.12, cx - insetOffX + 0.38, cz - insetOffZ);
   parts.addGroundedBox('parapet', 0.12, floorY + 0.06, floorY + 0.32, 0.92, cx - insetOffX, cz - insetOffZ + 0.38);
   parts.addGroundedBox('parapet', 0.92, floorY + 0.06, floorY + 0.32, 0.12, cx + insetOffX - 0.38, cz + insetOffZ);
+  parts.addGroundedBox('parapet', 0.96, floorY + 0.06, floorY + 0.48, 0.12, cx + insetOffX - 0.42, cz - insetOffZ);
+  parts.addGroundedBox('parapet', 0.12, floorY + 0.06, floorY + 0.48, 0.96, cx + insetOffX, cz - insetOffZ + 0.42);
 
   // Main East entrance steps facing M. Roxas Ave / Service road (roadDir: [1, 0.03])
   const ent = findEntranceEdge(outer, cx, cz, 1, 0.03);

@@ -35,13 +35,47 @@ export function normalizeForMerge(raw, uvMode = 0) {
   return g;
 }
 
+function pointInRingXZ(x, z, ring) {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, zi] = ring[i];
+    const [xj, zj] = ring[j];
+    if ((zi > z) !== (zj > z) && x < ((xj - xi) * (z - zi)) / (zj - zi || 1e-12) + xi) {
+      inside = !inside;
+    }
+  }
+  return inside;
+}
+
 export function getFootprintElevationRange(outer) {
   let minY = Infinity;
   let maxY = -Infinity;
-  for (const [px, pz] of outer) {
-    const ey = getElevation(px, pz);
+  let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+  const sample = (x, z) => {
+    const ey = getElevation(x, z);
     if (ey < minY) minY = ey;
     if (ey > maxY) maxY = ey;
+  };
+  const len = outer.length;
+  for (let i = 0; i < len; i++) {
+    const [x0, z0] = outer[i];
+    if (x0 < minX) minX = x0; if (x0 > maxX) maxX = x0;
+    if (z0 < minZ) minZ = z0; if (z0 > maxZ) maxZ = z0;
+    sample(x0, z0);
+
+    const [x1, z1] = outer[(i + 1) % len];
+    sample(0.5 * (x0 + x1), 0.5 * (z0 + z1));
+    if (Math.hypot(x1 - x0, z1 - z0) > 2.5) {
+      sample(0.75 * x0 + 0.25 * x1, 0.75 * z0 + 0.25 * z1);
+      sample(0.25 * x0 + 0.75 * x1, 0.25 * z0 + 0.75 * z1);
+    }
+  }
+  for (let ix = 1; ix <= 3; ix++) {
+    const gx = minX + ((maxX - minX) * ix) / 4;
+    for (let iz = 1; iz <= 3; iz++) {
+      const gz = minZ + ((maxZ - minZ) * iz) / 4;
+      if (pointInRingXZ(gx, gz, outer)) sample(gx, gz);
+    }
   }
   return { minY, maxY };
 }
@@ -303,6 +337,13 @@ export function addFootprintFacade(parts, outer, holes, opts) {
 
 export function makeFacadeSign(text, w, h, opts = {}) {
   if (typeof document === 'undefined') return new THREE.Object3D();
+  if (w && typeof w === 'object') {
+    opts = w;
+    w = opts.w ?? opts.width ?? 1.2;
+    h = opts.h ?? opts.height ?? 0.24;
+  }
+  w = Number.isFinite(w) && w > 0.02 ? w : 1.2;
+  h = Number.isFinite(h) && h > 0.02 ? h : 0.24;
   const {
     color = '#4a3f35',
     bgColor = null,
@@ -421,7 +462,9 @@ export function makeFacadeSign(text, w, h, opts = {}) {
     polygonOffset: true,
     polygonOffsetFactor: -2
   });
-  return new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+  const signMesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+  signMesh.userData.isFacadeSign = true;
+  return signMesh;
 }
 
 const _texCache = {};
@@ -748,7 +791,7 @@ export class FoliageCollector {
     return this.seed / 4294967296;
   }
 
-  addPuff(x, y, z, sx, sy, sz, col) {
+  addPuff(x, y, z, sx, sy, sz, col = this.palette[this.puffs.length % this.palette.length]) {
     this._obj.position.set(x, y, z);
     this._obj.rotation.set(this._rand() * 3.14, this._rand() * 3.14, this._rand() * 3.14);
     this._obj.scale.set(sx, sy, sz);

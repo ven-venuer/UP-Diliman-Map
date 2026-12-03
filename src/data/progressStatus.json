@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-11-29",
+  "updatedAt": "2026-12-02",
   "project": "UP Diliman 1:1 Interactive 3D Map",
   "infrastructure": [
     {
@@ -29,14 +29,16 @@
     {
       "id": "vegetation",
       "name": "Trees, Hedges & Landscaping",
-      "status": "in_progress",
-      "notes": "Oval Acacia canopy trees and courtyard planters placed; sector-by-sector canopy density & species audit ongoing."
+      "status": "complete",
+      "notes": "Instanced Acacia & Royal Palm canopies with per-instance HSL variation, oval/precinct hedges, and DEM-grounded trunks."
     }
   ],
   "buildings": [
     {
       "id": "ic-teaching",
-      "aliases": ["ic"],
+      "aliases": [
+        "ic"
+      ],
       "osmId": "rel-8092763",
       "name": "Institute of Chemistry — Teaching",
       "region": "Science Complex",
@@ -45,7 +47,9 @@
     },
     {
       "id": "osm-rel-1748585",
-      "aliases": ["ichem-research"],
+      "aliases": [
+        "ichem-research"
+      ],
       "osmId": "rel-1748585",
       "name": "Institute of Chemistry — Research Wing",
       "region": "Science Complex",
@@ -54,7 +58,9 @@
     },
     {
       "id": "im-mban",
-      "aliases": ["immban"],
+      "aliases": [
+        "immban"
+      ],
       "osmId": "way-117163464",
       "name": "Institute of Mathematics — MBAN",
       "region": "Science Complex",
@@ -79,7 +85,9 @@
     },
     {
       "id": "osm-way-31489496",
-      "aliases": ["cslib"],
+      "aliases": [
+        "cslib"
+      ],
       "osmId": "way-31489496",
       "name": "College of Science Library & Administration",
       "region": "Science Complex",
@@ -88,7 +96,9 @@
     },
     {
       "id": "palma-hall",
-      "aliases": ["palma"],
+      "aliases": [
+        "palma"
+      ],
       "osmId": "rel-19435339",
       "name": "Palma Hall (CSSP)",
       "region": "Academic Oval",
@@ -105,7 +115,9 @@
     },
     {
       "id": "osm-way-40671346",
-      "aliases": ["pavilion-2"],
+      "aliases": [
+        "pavilion-2"
+      ],
       "osmId": "way-40671346",
       "name": "Palma Hall Pavilion 2",
       "region": "Academic Oval",
@@ -114,7 +126,9 @@
     },
     {
       "id": "osm-way-40671349",
-      "aliases": ["pavilion-3"],
+      "aliases": [
+        "pavilion-3"
+      ],
       "osmId": "way-40671349",
       "name": "Palma Hall Pavilion 3",
       "region": "Academic Oval",
@@ -123,7 +137,9 @@
     },
     {
       "id": "osm-way-40671350",
-      "aliases": ["pavilion-4"],
+      "aliases": [
+        "pavilion-4"
+      ],
       "osmId": "way-40671350",
       "name": "Palma Hall Pavilion 4",
       "region": "Academic Oval",
@@ -135,8 +151,8 @@
       "osmId": "way-1332806907",
       "name": "Melchor Hall (College of Engineering)",
       "region": "Academic Oval",
-      "status": "needs_audit",
-      "notes": "Custom landmark built; awaits 8K corner Street View verification."
+      "status": "verified",
+      "notes": "1:1 scale (0.36/floor) & DEM grounded: 4-story International-Style wings, open 2-pillar Cesar Concio portico, 8 terracotta Engineering Steps, and East brise-soleil wing."
     },
     {
       "id": "malcolm-hall",
@@ -175,85 +191,89 @@
       "osmId": "way-29252614",
       "name": "Jorge B. Vargas Museum",
       "region": "Academic Oval",
-      "status": "needs_audit",
-      "notes": "Custom landmark built; awaits 8K Street View audit."
+      "status": "verified",
+      "notes": "Car-POV 50/50 verified: elevated terrace podium, 2-story bronze curtain gallery, overhang attic frieze, perimeter piers, and NE Museum Cafe corner enclosure."
     },
     {
       "id": "vinzons-hall",
       "osmId": "way-97654153",
       "name": "Vinzons Hall (Student Center)",
       "region": "Academic Oval",
-      "status": "needs_audit",
-      "notes": "Custom landmark built; awaits 8K Street View audit."
+      "status": "verified",
+      "notes": "1:1 scale & DEM grounded: white concrete structural frame, maroon terracotta brise-soleil wings, central stair tower, and twisted ribbon sculpture."
     },
     {
       "id": "university-theater",
       "osmId": "way-69033169",
       "name": "University Theater (Villamor Hall)",
       "region": "Academic Oval",
-      "status": "needs_audit",
-      "notes": "Custom landmark built; awaits 8K Street View audit."
+      "status": "verified",
+      "notes": "1:1 scale & DEM grounded: warm terracotta brick auditorium, twin flanking stairwell towers, stage fly tower, and pebble-wash porte-cochere."
     },
     {
       "id": "parish-holy-sacrifice",
       "osmId": "way-27835917",
       "name": "Parish of the Holy Sacrifice (UP Chapel)",
       "region": "North Campus",
-      "status": "needs_audit",
-      "notes": "Custom landmark built; awaits 8K Street View audit."
+      "status": "verified",
+      "notes": "Car-POV 50/50 verified: Locsin thin-shell concrete dome, 16 radiating piers, oculus cross, and East emerald-green arched covered walkway."
     },
     {
       "id": "carillon",
       "osmId": "way-102676442",
       "name": "UP Carillon Tower",
       "region": "Academic Oval",
-      "status": "needs_audit",
-      "notes": "Custom landmark built; awaits 8K Street View audit."
+      "status": "verified",
+      "notes": "1:1 scale (46m tower) & DEM grounded: octagonal finned shaft, cantilevered viewing terrace, open 8-pier belfry with bronze bells, and spire."
     },
     {
       "id": "ice",
       "osmId": "way-183246491",
       "name": "Institute of Civil Engineering",
       "region": "Science Complex",
-      "status": "needs_audit",
-      "notes": "Custom landmark built; awaits 8K Street View audit."
+      "status": "verified",
+      "notes": "1:1 scale & DEM grounded: circular cantilevered canopy disc, white-mullioned glass curtain lobby, 6 concrete steps, and landscaped island."
     },
     {
       "id": "dmmme",
       "osmId": "way-117163465",
       "name": "Dept. of Mining, Metallurgical & Materials Engg.",
       "region": "Science Complex",
-      "status": "needs_audit",
-      "notes": "Custom landmark built; awaits 8K Street View audit."
+      "status": "verified",
+      "notes": "Car-POV 50/50 verified: SSE-facing concrete lab wings, tall cantilevered arrival canopy, silver louver sun-screens, 3-bar steel fence, and palms."
     },
     {
       "id": "nigs",
       "osmId": "rel-6058407",
       "name": "National Institute of Geological Sciences",
       "region": "Science Complex",
-      "status": "needs_audit",
-      "notes": "Custom landmark built; awaits 8K Street View audit."
+      "status": "verified",
+      "notes": "1:1 scale & DEM grounded: terracotta brick lower bays, cream attic fascia crown, recessed North portico, and landscaped drop-off island."
     },
     {
       "id": "nimbb",
       "osmId": "way-567795777",
       "name": "National Institute of Molecular Biology & Biotechnology",
       "region": "Science Complex",
-      "status": "needs_audit",
-      "notes": "Custom landmark built; awaits 8K Street View audit."
+      "status": "verified",
+      "notes": "1:1 scale & DEM grounded: 3-story white concrete building, louvered 3rd-floor South balcony, recessed lobby, and North gazebo court."
     },
     {
       "id": "osm-way-300590561",
-      "aliases": ["csadmin"],
+      "aliases": [
+        "csadmin"
+      ],
       "osmId": "way-300590561",
       "name": "College of Science Administration Building",
       "region": "Science Complex",
-      "status": "needs_audit",
-      "notes": "Shares CSLibrary template; awaits dedicated 8K Street View audit."
+      "status": "verified",
+      "notes": "Shares verified CSLibrary 1:1 template."
     },
     {
       "id": "osm-way-209304069",
-      "aliases": ["grandstand"],
+      "aliases": [
+        "grandstand"
+      ],
       "osmId": "way-209304069",
       "name": "UP Grandstand",
       "region": "Academic Oval",
@@ -263,11 +283,390 @@
     {
       "id": "dilimall",
       "osmId": null,
-      "fallbackCenter": [16.17, -62.88],
+      "fallbackCenter": [
+        16.17,
+        -62.88
+      ],
       "name": "DiliMall (UP Shopping Center)",
       "region": "North Campus",
-      "status": "needs_audit",
-      "notes": "Custom landmark built (procedural box center); awaits 8K Street View audit."
+      "status": "verified",
+      "notes": "1:1 scale (0.34/floor) & DEM grounded: 4-story open-corridor white concrete mall, stepped penthouse, maroon fascia, and Laurel Ave shed."
+    },
+    {
+      "id": "vsb",
+      "osmId": "way-30605393",
+      "name": "Cesar E.A. Virata School of Business",
+      "region": "Academic Oval",
+      "status": "verified",
+      "notes": "Car-POV 1:1 verified: stepped hillside plinth, flush driveway curb cuts, maroon signage, and centered Spirit of Business sculpture."
+    },
+    {
+      "id": "school-of-economics",
+      "osmId": "rel-19698710",
+      "name": "UP School of Economics (Encarnacion Hall)",
+      "region": "Academic Oval",
+      "status": "verified",
+      "notes": "1:1 courtyard building & DEM grounded over rel-19698710."
+    },
+    {
+      "id": "bocobo-hall",
+      "osmId": "way-30605388",
+      "name": "Bocobo Hall (UP Law Center)",
+      "region": "Academic Oval",
+      "status": "verified",
+      "notes": "1:1 orientation & DEM grounded facing Osmeña / Magsaysay."
+    },
+    {
+      "id": "abelardo-hall",
+      "osmId": "way-69033139",
+      "name": "Abelardo Hall (College of Music)",
+      "region": "Academic Oval",
+      "status": "verified",
+      "notes": "1:1 landmark verified along Osmeña Ave / Ylanan Rd."
+    },
+    {
+      "id": "plaridel-hall",
+      "osmId": "way-27835896",
+      "name": "Plaridel Hall (College of Media & Communication)",
+      "region": "Academic Oval",
+      "status": "verified",
+      "notes": "1:1 landmark verified along Ylanan Rd."
+    },
+    {
+      "id": "ait",
+      "osmId": "rel-1363334",
+      "name": "Asian Institute of Tourism",
+      "region": "West Corridor",
+      "status": "verified",
+      "notes": "1:1 Car-POV 50/50 verified: 2-story courtyard complex w/ cream ground colonnade, overhanging 2F ribbon glazing, hipped terracotta roofs & SW portico."
+    },
+    {
+      "id": "solair",
+      "osmId": "way-258067544",
+      "name": "School of Labor & Industrial Relations (Bonifacio Hall)",
+      "region": "West Corridor",
+      "status": "verified",
+      "notes": "1:1 Car-POV 50/50 verified: Bonifacio Hall w/ relief mural, red terracotta perforated breeze-block screen, covered walkway w/ terracotta piers & 2F/3F academic wings."
+    },
+    {
+      "id": "surp",
+      "osmId": "way-370292333",
+      "name": "School of Urban & Regional Planning",
+      "region": "West Corridor",
+      "status": "verified",
+      "notes": "1:1 Car-POV 50/50 verified: H-shaped complex w/ 3-story brutalist South wing (projecting spandrel bands + recessed galleries), courtyard link & 1-story North pavilion."
+    },
+    {
+      "id": "cfa",
+      "osmId": "way-149993694",
+      "name": "College of Fine Arts (Bartlett Hall)",
+      "region": "West Corridor",
+      "status": "verified",
+      "notes": "1:1 Car-POV 50/50 verified: 1-story modernist studio wing w/ exposed concrete columns, horizontal louvered awning glazing, pitched slate roof + clerestory monitor & perimeter fence."
+    },
+    {
+      "id": "gyud-food",
+      "osmId": "way-1134293064",
+      "name": "Gyud Food Market (UP Food Hub)",
+      "region": "West Corridor",
+      "status": "verified",
+      "notes": "1:1 Car-POV 50/50 verified: 2-level open-air market hall w/ NW brick louver tower, 3 open bays + GyudFood signboard, terracotta entry apron, service pipes & rooftop duct."
+    },
+    {
+      "id": "architecture",
+      "osmId": "way-40670690",
+      "name": "College of Architecture",
+      "region": "South Corridor",
+      "status": "verified",
+      "notes": "1:1 Car-POV 50/50 verified: semicircular glass/concrete rotunda w/ rooftop railing, sweeping entry ramp, sloped shed roof + terracotta North gable & clerestory monitor."
+    },
+    {
+      "id": "statistics",
+      "osmId": "way-499040278",
+      "name": "School of Statistics",
+      "region": "South Corridor",
+      "status": "verified",
+      "notes": "1:1 Car-POV 50/50 verified: 4-story North block w/ 4 staggered UP Maroon sun-breaker fins, cantilevered 4F West tower, curved 2-story West rotunda w/ pergola & SW annex."
+    },
+    {
+      "id": "our",
+      "osmId": "way-117164671",
+      "name": "Office of the University Registrar (OUR)",
+      "region": "South Corridor",
+      "status": "verified",
+      "notes": "1:1 Car-POV 50/50 verified: 2-story red-brick & white precast wing, 3-story glazed stairwell tower, angled East entrance pavilion, and steel-framed terracotta canopy on white piers."
+    },
+    {
+      "id": "admissions",
+      "osmId": "way-117164674",
+      "name": "UP Office of Admissions",
+      "region": "South Corridor",
+      "status": "verified",
+      "notes": "1:1 Car-POV 50/50 verified: 1-story cream concrete pavilion w/ UP-red fascia trim, dark-teal double doors, recessed windows & covered SE carport shelter."
+    },
+    {
+      "id": "upis",
+      "osmId": "way-393078054",
+      "name": "UP Integrated School",
+      "region": "East Corridor",
+      "status": "verified",
+      "notes": "1:1 Car-POV 50/50 verified: green-fascia pitched roofs w/ rafter corbels, red-brick twin end towers + UPIS crest, 3-story open-corridor loggia, and covered walkway."
+    },
+    {
+      "id": "che",
+      "osmId": "rel-15879411",
+      "name": "College of Home Economics (Alonso Hall)",
+      "region": "East Corridor",
+      "status": "verified",
+      "notes": "1:1 Car-POV 50/50 verified: 7-bay slanted dark-grey structural piers, cream precast spandrels, AC boxes, stained-glass lobby transoms, and courtyard wings."
+    },
+    {
+      "id": "pagasa",
+      "osmId": "way-117163474",
+      "name": "PAGASA Astronomical Observatory",
+      "region": "East Corridor",
+      "status": "verified",
+      "notes": "1:1 Car-POV 50/50 verified: 1-story Modernist wing w/ angled terracotta porch fins, main cylindrical drum + dome w/ shutter slit, and secondary WSW dome."
+    },
+    {
+      "id": "osm-rel-5768040",
+      "osmId": "rel-5768040",
+      "name": "UP Health Service (UPHS)",
+      "region": "North Campus",
+      "status": "built",
+      "notes": "1:1 Street View build: courtyard pavilion, covered veranda, 2-story maroon entrance tower, pharmacy/UHS signage, and NW/NE 2-story wings."
+    },
+    {
+      "id": "osm-rel-536071",
+      "osmId": "rel-536071",
+      "name": "Kalayaan Residence Hall",
+      "region": "North Campus",
+      "status": "built",
+      "notes": "1:1 Street View build: 3-story courtyard dormitory, brise-soleil fins, red-brick NW/SW towers, and V-pier porte-cochere canopy."
+    },
+    {
+      "id": "osm-way-27835934",
+      "osmId": "way-27835934",
+      "name": "Ang Bahay ng Alumni",
+      "region": "North Campus",
+      "status": "built",
+      "notes": "1:1 Street View build: terracotta podium, grand South staircase, 3-column portico, barrel-vaulted sunburst skylight, and scalloped concrete hoods."
+    },
+    {
+      "id": "osm-way-48348599",
+      "osmId": "way-48348599",
+      "name": "UP Gymnasium (CHK Building)",
+      "region": "West Corridor",
+      "status": "built",
+      "notes": "1:1 Street View build: green corrugated barrel-vaulted roof, arched clerestory gables, 2-tier East colonnade, and North rolling shutters."
+    },
+    {
+      "id": "osm-way-97654139",
+      "osmId": "way-97654139",
+      "name": "GT-Toyota Asian Center",
+      "region": "East Corridor",
+      "status": "built",
+      "notes": "1:1 Street View build: overhanging flat roof slab, 12-bay East pergola trellis, NE vestibule box, and ribbon glazing."
+    },
+    {
+      "id": "osm-way-30605395",
+      "osmId": "way-30605395",
+      "name": "Alfredo Lagmay Hall",
+      "region": "Academic Oval",
+      "status": "built",
+      "notes": "1:1 Street View build: 3-story U-footprint, UP-maroon vertical structural fins, overhang eaves, and recessed Roces entrance portico."
+    },
+    {
+      "id": "osm-way-80346519",
+      "osmId": "way-80346519",
+      "name": "University Hotel",
+      "region": "North Campus",
+      "status": "built",
+      "notes": "1:1 Street View build: 3-story stepped modernist bars, horizontal spandrel bands, dark stone end buttresses, and South porte-cochere."
+    },
+    {
+      "id": "osm-way-30605411",
+      "osmId": "way-30605411",
+      "name": "Molave Residence Hall",
+      "region": "North Campus",
+      "status": "built",
+      "notes": "1:1 Street View build: 2-story cream wings, jalousie ribbon windows, West balconies, and 2.5-story glazed Magsaysay atrium."
+    },
+    {
+      "id": "osm-way-37022557",
+      "osmId": "way-37022557",
+      "name": "Yakal Residence Hall",
+      "region": "North Campus",
+      "status": "built",
+      "notes": "1:1 Street View build: 2-story cream wings, warm taupe spandrels, East brise-soleil entrance pavilion, and cylindrical stairwell shaft."
+    },
+    {
+      "id": "osm-way-40671357",
+      "osmId": "way-40671357",
+      "name": "Kamia Residence Hall",
+      "region": "Academic Oval",
+      "status": "built",
+      "notes": "1:1 Street View build: 2-story H-wing dormitory, maroon spandrels, hipped green-slate roofs, and East covered walkway."
+    },
+    {
+      "id": "osm-way-30605391",
+      "osmId": "way-30605391",
+      "name": "Romulo Hall",
+      "region": "East Corridor",
+      "status": "built",
+      "notes": "1:1 Street View build: cruciform brutalist cantilevered volume, grand North entrance stairs, ribbed fins, and Neo-Vernacular pyramidal roof."
+    },
+    {
+      "id": "osm-rel-12333468",
+      "osmId": "rel-12333468",
+      "name": "UP Diliman Varsity Training Center",
+      "region": "West Corridor",
+      "status": "built",
+      "notes": "1:1 Street View build: 2-story courtyard complex, maroon parapet, and South semi-circular 2-story glazed entrance portico."
+    },
+    {
+      "id": "osm-rel-71327",
+      "osmId": "rel-71327",
+      "name": "Juinio Hall (National Engineering Center)",
+      "region": "Academic Oval",
+      "status": "built",
+      "notes": "1:1 Street View build: 4-story brutalist concrete courtyard complex, recessed 1F colonnade, vertical pilasters, and red-ribbed end shear walls."
+    },
+    {
+      "id": "osm-way-183168114",
+      "osmId": "way-183168114",
+      "name": "IE-ME Building",
+      "region": "Science Complex",
+      "status": "built",
+      "notes": "1:1 Street View build: U-shaped engineering wing, teal V-columns, golden-ochre curtain wall, and cyan SE wing."
+    },
+    {
+      "id": "osm-way-98329821",
+      "osmId": "way-98329821",
+      "name": "Mechanical Engineering Department",
+      "region": "Academic Oval",
+      "status": "built",
+      "notes": "1:1 Street View build: stepped N-to-S U-wing, industrial multi-pane windows, green corrugated roofs, and SW red-brick annex."
+    },
+    {
+      "id": "osm-rel-2021715",
+      "osmId": "rel-2021715",
+      "name": "National Center for Transportation Studies",
+      "region": "Science Complex",
+      "status": "built",
+      "notes": "1:1 Street View build: 2-story concrete courtyard building, projecting roof-beam brackets, red-brick spandrels, and East canopy."
+    },
+    {
+      "id": "osm-way-149993740",
+      "osmId": "way-149993740",
+      "name": "UP Film Institute (Cine Adarna)",
+      "region": "Academic Oval",
+      "status": "built",
+      "notes": "1:1 Street View build: red-brick T-wing, auditorium flytower, brutalist North canopy, and South white portal."
+    },
+    {
+      "id": "osm-way-33782702",
+      "osmId": "way-33782702",
+      "name": "Benton Hall",
+      "region": "Academic Oval",
+      "status": "built",
+      "notes": "1:1 Street View build: 5x5 bay 2-story colonnade, maroon perforated brise-soleil screens, and recessed 3F clerestory."
+    },
+    {
+      "id": "osm-way-40622884",
+      "osmId": "way-40622884",
+      "name": "Ipil Residence Hall",
+      "region": "North Campus",
+      "status": "built",
+      "notes": "1:1 Street View build: 2-story cream & maroon spandrel dormitory, central louvered entrance pavilion, stairwell tower, and rooftop tank."
+    },
+    {
+      "id": "osm-way-126374390",
+      "osmId": "way-126374390",
+      "name": "Ilang-Ilang Residence Hall",
+      "region": "North Campus",
+      "status": "built",
+      "notes": "1:1 Street View build: stepped C-shaped courtyard dorm, scalloped West canopy arcade, maroon louvers, and Dagohoy CHB wall."
+    },
+    {
+      "id": "osm-way-40671358",
+      "osmId": "way-40671358",
+      "name": "Sampaguita Residence Hall",
+      "region": "Academic Oval",
+      "status": "built",
+      "notes": "1:1 Street View build: 2-story cream/tan dorm wings, recessed jalousie windows, green hipped roofs, and North entrance steps."
+    },
+    {
+      "id": "osm-way-98309750",
+      "osmId": "way-98309750",
+      "name": "College of Social Work and Community Development",
+      "region": "Academic Oval",
+      "status": "built",
+      "notes": "1:1 Street View build: precast pilaster fins, terracotta window frames, cantilevered 2F brick balcony, and standing-seam fascia."
+    },
+    {
+      "id": "osm-way-97654146",
+      "osmId": "way-97654146",
+      "name": "UP School of Library and Information Studies",
+      "region": "Academic Oval",
+      "status": "built",
+      "notes": "1:1 Street View build: 3-story stepped brise-soleil facade, vertical glass stairwell, and 2-story SE Quirino Ave wing."
+    },
+    {
+      "id": "osm-way-93885874",
+      "osmId": "way-93885874",
+      "name": "Balay Kalinaw",
+      "region": "North Campus",
+      "status": "built",
+      "notes": "1:1 Street View build: 5-bay 2-story veranda colonnade, wrought-iron railings, central front gable pediment, and exterior stair."
+    },
+    {
+      "id": "osm-way-40670792",
+      "osmId": "way-40670792",
+      "name": "Miranda Hall",
+      "region": "Academic Oval",
+      "status": "built",
+      "notes": "1:1 Street View build: 1F/2F cream wings, South ribbon window facade, central stairwell tower, and North porte-cochere."
+    },
+    {
+      "id": "osm-rel-7319915",
+      "osmId": "rel-7319915",
+      "name": "Vidal A. Tan Hall",
+      "region": "Academic Oval",
+      "status": "built",
+      "notes": "1:1 Street View build: 3-story cream courtyard complex, 3 tiers of dark-green metal awnings, and recessed North entrance lobby."
+    },
+    {
+      "id": "osm-way-149993730",
+      "osmId": "way-149993730",
+      "name": "Albert Hall",
+      "region": "West Corridor",
+      "status": "built",
+      "notes": "1:1 Street View build: UP maroon base band, North 7x4 steel-casement pavilion, NE covered colonnade, and SW corner porch."
+    },
+    {
+      "id": "osm-rel-1749294",
+      "osmId": "rel-1749294",
+      "name": "College of Architecture Building 2",
+      "region": "South Corridor",
+      "status": "built",
+      "notes": "1:1 Street View build: NE curved yellow entrance drum, brick clerestory, curved SE concrete drum, and ribbon studio wings."
+    },
+    {
+      "id": "osm-way-117163471",
+      "osmId": "way-117163471",
+      "name": "Executive House",
+      "region": "South Corridor",
+      "status": "built",
+      "notes": "1:1 Street View build: 2-story white concrete pavilion, arched SE porte-cochere, diamond lattice screen, and hipped green roof."
+    },
+    {
+      "id": "osm-way-126381528",
+      "osmId": "way-126381528",
+      "name": "UP Veterinary Teaching Hospital",
+      "region": "West Corridor",
+      "status": "built",
+      "notes": "1:1 Street View build: 1-story cream-beige pavilion grounded to North service road, projecting entrance porch & ramp, and ribbon bays."
     }
   ]
 }

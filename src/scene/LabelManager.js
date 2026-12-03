@@ -37,6 +37,7 @@ export class LabelManager {
 
     this.visible = true;
     this.showGates = false;
+    this.detailMode = 'high3d';
     this.activeCategories = new Set(Object.keys(CATEGORIES));
     this.selectedId = null;
     this._dirty = true;
@@ -63,13 +64,14 @@ export class LabelManager {
     const el = document.createElement('button');
     el.type = 'button';
     el.className = 'map-label';
-    if (b?.upcatNo != null) {
-      el.classList.add('has-upcat');
-      const num = String(b.upcatNo).padStart(2, '0');
-      el.innerHTML = `<span class="label-num">${num}</span><span class="label-txt">${b.shortName}</span>`;
-    } else {
-      el.innerHTML = `<span class="label-txt">${b ? b.shortName : ''}</span>`;
-    }
+    const catColor = CATEGORIES[b?.category]?.color || '#7b1113';
+    const dot = document.createElement('span');
+    dot.className = 'label-dot';
+    dot.style.background = catColor;
+    const txt = document.createElement('span');
+    txt.className = 'label-txt';
+    txt.textContent = b ? b.shortName : '';
+    el.append(dot, txt);
     el.style.display = 'none';
     this.container.appendChild(el);
     return el;
@@ -107,10 +109,12 @@ export class LabelManager {
       el.type = 'button';
       el.className = 'map-label secondary';
       el.style.display = 'none';
+      const dot = document.createElement('span');
+      dot.className = 'label-dot';
       const span = document.createElement('span');
       span.className = 'label-txt';
-      el.appendChild(span);
-      const slot = { el, span, buildingId: null, lastShown: false, lastX: -9999, lastY: -9999 };
+      el.append(dot, span);
+      const slot = { el, dot, span, buildingId: null, lastShown: false, lastX: -9999, lastY: -9999 };
       el.addEventListener('click', (e) => {
         e.stopPropagation();
         if (slot.buildingId) this.onSelectBuilding?.(slot.buildingId);
@@ -126,8 +130,29 @@ export class LabelManager {
       el.textContent = g.label;
       el.style.display = 'none';
       this.container.appendChild(el);
-      this.gateItems.push({ el, anchor: new THREE.Vector3(x, getElevation(x, z) + 1.0, z), lastShown: false, lastX: -9999, lastY: -9999 });
+      this.gateItems.push({ el, x, z, anchor: new THREE.Vector3(x, getElevation(x, z) + 1.0, z), lastShown: false, lastX: -9999, lastY: -9999 });
     }
+  }
+
+  _anchorY(b) {
+    if (this.detailMode === 'flat2d') return 0.12;
+    if (this.detailMode === 'blocks3d') return Math.max(0.38, b.h || 1.2) + 0.25;
+    return getElevation(b.cx, b.cz) + (b.h || 1.2) + 0.75;
+  }
+
+  setDetailMode(mode) {
+    if (this.detailMode === mode) return;
+    this.detailMode = mode;
+    for (const item of this.priorityItems) {
+      item.anchor.y = this._anchorY(item.building);
+    }
+    for (const sec of this.secondaryData) {
+      sec.anchor.y = this._anchorY(sec.building);
+    }
+    for (const g of this.gateItems) {
+      g.anchor.y = mode === 'high3d' ? getElevation(g.x, g.z) + 1.0 : 0.15;
+    }
+    this._dirty = true;
   }
 
   setVisible(visible) {
@@ -154,6 +179,10 @@ export class LabelManager {
     this._dirty = true;
   }
 
+  markDirty() {
+    this._dirty = true;
+  }
+
   _hideSlot(item) {
     if (item.lastShown) {
       item.el.style.display = 'none';
@@ -165,6 +194,7 @@ export class LabelManager {
     if (!this.visible) return;
     if (!cameraMoved && !this._dirty) return;
     this._dirty = false;
+    this.camera.updateMatrixWorld();
 
     const w = this._viewW;
     const h = this._viewH;
@@ -172,8 +202,8 @@ export class LabelManager {
 
     // Build unified projected candidates sorted nearest/selected-first, then run AABB collision culling
     const placedBoxes = [];
-    const estimateHalfW = (text) => Math.max(46, Math.min(130, (text?.length || 8) * 3.6 + 22));
-    const hitsPlaced = (sx, sy, halfW, height = 28) => {
+    const estimateHalfW = (text) => Math.max(36, Math.min(115, (text?.length || 8) * 3.4 + 14));
+    const hitsPlaced = (sx, sy, halfW, height = 22) => {
       const x0 = sx - halfW - 6;
       const x1 = sx + halfW + 6;
       const y0 = sy - height - 5;
@@ -230,7 +260,7 @@ export class LabelManager {
     priorityCandidates.sort((a, b) => a.sortKey - b.sortKey);
 
     let totalVisible = 0;
-    const maxTotalVisible = camDistToCenter < 55 ? 12 : 20;
+    const maxTotalVisible = camDistToCenter < 40 ? 28 : camDistToCenter < 75 ? 22 : 16;
 
     for (const c of priorityCandidates) {
       const { item, b, sx, sy, compact } = c;
@@ -265,7 +295,7 @@ export class LabelManager {
       const b = sec.building;
       if (!this.activeCategories.has(b.category)) continue;
       const dist = this.camera.position.distanceTo(sec.anchor);
-      if (dist > 56 && b.id !== this.selectedId) continue;
+      if (dist > 68 && b.id !== this.selectedId) continue;
 
       this._projVec.copy(sec.anchor).project(this.camera);
       if (this._projVec.z > 1 || this._projVec.z < -1) continue;
@@ -301,6 +331,7 @@ export class LabelManager {
       }
       if (slot.buildingId !== match.b.id) {
         slot.buildingId = match.b.id;
+        slot.dot.style.background = CATEGORIES[match.b.category]?.color || '#7b1113';
         slot.span.textContent = match.b.shortName;
         slot.el.title = `${match.b.name} (${match.b.abbr})`;
       }

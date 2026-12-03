@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>UP Lakbay — UP Diliman</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -11,6 +11,17 @@
 </head>
 <body>
   <div id="app">
+    <!-- OFFICIAL STARTUP SPLASH -->
+    <div id="startup-splash" class="startup-splash" aria-hidden="true">
+      <div class="splash-card surface">
+        <div class="splash-crest">UP</div>
+        <div class="splash-title">UP Lakbay</div>
+        <div class="splash-sub">University of the Philippines Diliman &middot; 3D Campus Map</div>
+        <div class="splash-bar"><span class="splash-bar-fill"></span></div>
+        <div class="splash-credit">Created by Venuer</div>
+      </div>
+    </div>
+
     <canvas id="scene-canvas" aria-label="Interactive 3D map of UP Diliman"></canvas>
     <div id="labels-layer" aria-hidden="false"></div>
 
@@ -109,9 +120,55 @@
     <!-- HORIZONTAL FLOATING CATEGORY CHIPS -->
     <div id="category-chips" class="category-chips" role="group" aria-label="Campus categories"></div>
 
+    <!-- TOP-LEFT FPS & LATENCY HUD (HIDDEN UNLESS ?perf=1 OR ?debug=1) -->
+    <div id="perf-hud" class="perf-hud surface" aria-live="off" hidden>FPS -- &middot; -- ms</div>
+
+    <!-- TOP-RIGHT OFFICIAL CREATOR PROFILE AVATAR & ABOUT/CREDITS POPOVER -->
+    <div class="creator-anchor">
+      <button id="creator-profile-btn" class="creator-avatar-btn surface" type="button" title="UP Lakbay — Created by Venuer (@ven-venuer)" aria-label="About UP Lakbay and creator credits" aria-expanded="false">
+        <img src="https://avatars.githubusercontent.com/u/94826511?v=4" alt="Venuer" width="36" height="36" loading="lazy" />
+      </button>
+
+      <div id="credits-popover" class="credits-popover surface" hidden>
+        <div class="credits-brand">
+          <div class="credits-crest">UP</div>
+          <div>
+            <div class="credits-app-title">UP Lakbay</div>
+            <div class="credits-app-sub">UP Diliman Interactive 3D Map</div>
+          </div>
+        </div>
+        <div class="pop-sep"></div>
+        <div class="credits-profile">
+          <img class="credits-avatar" src="https://avatars.githubusercontent.com/u/94826511?v=4" alt="Venuer (@ven-venuer)" width="46" height="46" />
+          <div class="credits-meta">
+            <div class="credits-name">Venuer</div>
+            <div class="credits-handle">@ven-venuer</div>
+            <div class="credits-role">Creator &amp; Lead Developer</div>
+          </div>
+          <a class="credits-gh-btn" href="https://github.com/ven-venuer" target="_blank" rel="noopener noreferrer">
+            GitHub &#8599;
+          </a>
+        </div>
+        <div class="pop-sep"></div>
+        <div class="credits-controls">
+          <div class="pop-heading">Map Controls</div>
+          <div class="credits-grid">
+            <span><strong>Drag</strong> Pan map</span>
+            <span><strong>Right-Drag</strong> Tilt &amp; orbit</span>
+            <span><strong>Scroll</strong> Zoom to cursor</span>
+            <span><strong>Double-Click</strong> Zoom in</span>
+          </div>
+        </div>
+        <div class="credits-footer">
+          Data: OpenStreetMap &middot; Copernicus GLO-30 DEM &middot; Three.js
+        </div>
+      </div>
+    </div>
+
     <!-- UNIFIED SLIDE-OUT LEFT SHEET (Place Details / Directions / Directory) -->
     <aside id="side-sheet" class="side-sheet surface" hidden>
       <div class="sheet-top-spacer"></div>
+      <button id="sheet-grabber" class="sheet-grabber" type="button" aria-label="Expand or collapse panel"><span class="sheet-grabber-bar"></span></button>
       <div class="sheet-header">
         <span id="sheet-title" class="sheet-title">Explore UP Diliman</span>
         <button id="sheet-close" class="sheet-close-btn" title="Close" aria-label="Close panel">
@@ -272,6 +329,21 @@
         </span>
       </button>
 
+      <div class="map-style-dock surface" role="tablist" aria-label="Map view style">
+        <button type="button" class="style-tile" data-detail-mode="flat2d" role="tab" aria-selected="false" title="2D Flat cartographic map">
+          <span class="style-swatch swatch-2d"></span>
+          <span>2D Flat</span>
+        </button>
+        <button type="button" class="style-tile" data-detail-mode="blocks3d" role="tab" aria-selected="false" title="3D Blocks massing map">
+          <span class="style-swatch swatch-blocks"></span>
+          <span>3D Blocks</span>
+        </button>
+        <button type="button" class="style-tile active" data-detail-mode="high3d" role="tab" aria-selected="true" title="High 3D architectural campus">
+          <span class="style-swatch swatch-high3d"></span>
+          <span>High 3D</span>
+        </button>
+      </div>
+
       <div id="layers-popover" class="layers-popover surface" hidden>
         <div class="pop-section">
           <div class="pop-heading">Camera Views</div>
@@ -294,18 +366,57 @@
         </div>
         <div class="pop-sep"></div>
         <div class="pop-section">
+          <div class="pop-heading">Map Detail</div>
+          <div class="pop-grid">
+            <button class="pop-btn" data-detail-mode="flat2d">2D Flat</button>
+            <button class="pop-btn" data-detail-mode="blocks3d">3D Blocks</button>
+            <button class="pop-btn active" data-detail-mode="high3d">High 3D</button>
+          </div>
+        </div>
+        <div class="pop-sep"></div>
+        <div class="pop-section">
           <div class="pop-heading">Map Details</div>
           <div class="pop-grid">
             <button id="toggle-traffic" class="pop-btn">Traffic &amp; Parking</button>
             <button id="toggle-labels" class="pop-btn active">Labels</button>
             <button id="toggle-ikot" class="pop-btn">UP Ikot</button>
+            <button id="toggle-perf" class="pop-btn">FPS HUD</button>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- BOTTOM-RIGHT GOOGLE MAPS CONTROL STACK (COMPASS, 3D/2D, ZOOM +/-) -->
+    <!-- STREET VIEW HUD BAR -->
+    <div id="sv-banner" class="sv-banner" hidden>
+      <button id="sv-exit-btn" type="button" class="sv-exit-btn">&#8592; Exit Street View</button>
+      <span class="sv-hint">Click street to move &middot; Drag to look &middot; WASD</span>
+    </div>
+
+    <!-- DRAGGING PEGMAN GHOST -->
+    <div id="pegman-drag-ghost" class="pegman-drag-ghost" hidden aria-hidden="true">
+      <svg width="34" height="42" viewBox="0 0 24 30">
+        <circle cx="12" cy="5.5" r="3.6" fill="#F4B400" stroke="#202124" stroke-width="1.4"/>
+        <path d="M6.5 12.5c0-2.4 2.4-4 5.5-4s5.5 1.6 5.5 4l1.5 5.2-2.8.8-1-3.4v10.4h-2.5v-5.8h-1.4v5.8H8.8V15.1l-1 3.4-2.8-.8 1.5-5.2z" fill="#F4B400" stroke="#202124" stroke-width="1.3" stroke-linejoin="round"/>
+      </svg>
+    </div>
+
+    <!-- BOTTOM-RIGHT GOOGLE MAPS CONTROL STACK (PEGMAN STREET VIEW, RECENTER, COMPASS, 3D/2D, ZOOM +/-) -->
     <div class="map-controls-right">
+      <button id="streetview-btn" class="ctrl-square surface pegman-btn" title="Drag onto street or click for Street View (High 3D)" aria-label="Street View Pegman">
+        <svg width="20" height="24" viewBox="0 0 24 30">
+          <circle cx="12" cy="5.5" r="3.5" fill="#F4B400" stroke="#202124" stroke-width="1.4"/>
+          <path d="M7 12.2c0-2.2 2.2-3.7 5-3.7s5 1.5 5 3.7v5.2h-2v8.2h-2.3v-5h-1.4v5H9v-8.2H7v-5.2z" fill="#F4B400" stroke="#202124" stroke-width="1.3" stroke-linejoin="round"/>
+        </svg>
+      </button>
+
+      <button id="recenter-btn" class="ctrl-square surface" title="Reset campus overview" aria-label="Reset campus overview">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>
+          <circle cx="12" cy="12" r="7"/>
+        </svg>
+      </button>
+
       <button id="compass-btn" class="ctrl-square surface" title="Align North up" aria-label="Align North up">
         <svg id="compass-svg" width="22" height="22" viewBox="0 0 24 24">
           <polygon points="12,2 15.5,12 12,10 8.5,12" fill="#7B1113"/>
@@ -316,17 +427,24 @@
       <button id="tilt-btn" class="ctrl-square surface tilt-btn active" title="Toggle 3D / 2D view">3D</button>
 
       <div class="zoom-stack surface">
-        <button id="zoom-in" class="zoom-btn" title="Zoom in" aria-label="Zoom in">+</button>
+        <button id="zoom-in" class="zoom-btn" title="Zoom in (+)" aria-label="Zoom in">+</button>
         <div class="zoom-divider"></div>
-        <button id="zoom-out" class="zoom-btn" title="Zoom out" aria-label="Zoom out">&minus;</button>
+        <button id="zoom-out" class="zoom-btn" title="Zoom out (-)" aria-label="Zoom out">&minus;</button>
       </div>
     </div>
 
-    <!-- BOTTOM-RIGHT ATTRIBUTION & LIVE GPS -->
+    <!-- BOTTOM-RIGHT GOOGLE MAPS ATTRIBUTION, SCALE BAR & LIVE GPS -->
     <div class="attrib-strip surface">
-      <span>UP Diliman 3D &middot; OpenStreetMap</span>
-      <span>&middot;</span>
+      <div id="scale-bar" class="scale-bar" title="Approximate map scale">
+        <span id="scale-label">200 m</span>
+        <span id="scale-line" class="scale-line" style="width: 72px;"></span>
+      </div>
+      <span class="attrib-sep">&middot;</span>
       <span id="coord-readout">14.6540° N, 121.0685° E</span>
+      <span class="attrib-sep">&middot;</span>
+      <span>Map data &copy; OpenStreetMap</span>
+      <span class="attrib-sep">&middot;</span>
+      <a href="https://github.com/ven-venuer" target="_blank" rel="noopener noreferrer" class="attrib-credit">Created by Venuer</a>
     </div>
   </div>
 

@@ -3,7 +3,10 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { OSM_DATA } from '../data/campusCatalog.js';
 import { TERRAIN_BOUNDS, getElevation } from '../data/elevation.js';
 import { buildOvalStructures } from './OvalStructures.js';
+import { buildCampusMonuments } from './CampusMonuments.js';
 import { makeUPBannerTexture } from './landmarks/landmarkUtils.js';
+import { optimizeStaticGroup } from './SceneOptimizer.js';
+import { loadModelIfPresent } from './AssetLoader.js';
 
 const PEDESTRIAN_HW = new Set(['footway', 'path', 'steps', 'pedestrian', 'cycleway', 'track']);
 const QH_BOX = { minX: -44.9, maxX: -34.2, minZ: -16.9, maxZ: -3.2 };
@@ -116,8 +119,9 @@ function normGeo(g) {
 }
 
 export class FoliageBuilder {
-  constructor(scene) {
+  constructor(scene, onRequestRender = null) {
     this.scene = scene;
+    this.onRequestRender = onRequestRender;
     this.group = new THREE.Group();
     this.group.name = 'CampusFoliage';
 
@@ -136,6 +140,8 @@ export class FoliageBuilder {
     this._buildInstancedLamps(lamps);
     this._buildInstancedBenches(benches);
     this.group.add(buildOvalStructures());
+    this.group.add(buildCampusMonuments());
+    optimizeStaticGroup(this.group, { mergeOpaqueUntextured: false });
 
     this.scene.add(this.group);
   }
@@ -332,7 +338,11 @@ export class FoliageBuilder {
       inTerrainBounds(x, z, 2.5) && !insideQhBox(x, z) && !hitsBuilding(x, z) && !hitsRoad(x, z) && !hitsWater(x, z);
 
     for (const r of OSM_DATA.roads) {
-      if (!/osmeña|osmena|m\. roxas/i.test(r.name || '')) continue;
+      const rName = r.name || '';
+      const isOval = /osmeña|osmena|m\. roxas/i.test(rName);
+      const isMajorCampusAve =
+        isOval || /university ave|a\. roces|quirino|guerrero|regidor|magsaysay|jacinto/i.test(rName);
+      if (!isMajorCampusAve) continue;
       for (let i = 0; i < r.nodes.length - 1; i++) {
         const a = OSM_DATA.roadNodes[r.nodes[i]];
         const b = OSM_DATA.roadNodes[r.nodes[i + 1]];
@@ -344,12 +354,12 @@ export class FoliageBuilder {
         const nx = -dz / len;
         const nz = dx / len;
         const roadAngle = Math.atan2(dx, dz);
-        const lampSteps = Math.max(1, Math.floor(len / 7.5));
+        const lampSteps = Math.max(1, Math.floor(len / 6.5));
         for (let s = 0; s < lampSteps; s++) {
           const t = (s + 0.5) / lampSteps;
           const bx0 = a[0] + dx * t;
           const bz0 = a[1] + dz * t;
-          for (const lat of [0.96, -0.96, 1.65, -1.65]) {
+          for (const lat of [0.96, -0.96, 1.55, -1.55]) {
             const lx = bx0 + nx * lat;
             const lz = bz0 + nz * lat;
             if (streetClear(lx, lz) && !lamps.some(p => Math.hypot(p.x - lx, p.z - lz) < 4.5)) {
@@ -358,6 +368,7 @@ export class FoliageBuilder {
             }
           }
         }
+        if (!isOval) continue;
         const benchSteps = Math.max(1, Math.floor(len / 11.0));
         for (let s = 0; s < benchSteps; s++) {
           const t = (s + 0.25) / benchSteps;
@@ -412,29 +423,31 @@ export class FoliageBuilder {
     trees.forEach(t => buckets[t.kind % 3].push(t));
 
     const dummy = new THREE.Object3D();
+    const tmpColor = new THREE.Color();
+    const treeTransforms = [];
     trees.forEach((t, i) => {
       dummy.position.set(t.x, getElevation(t.x, t.z) - 0.05, t.z);
       dummy.rotation.set(0, (i * 1.7) % (Math.PI * 2), 0);
       dummy.scale.set(t.scale, t.scale, t.scale);
       dummy.updateMatrix();
       trunkInst.setMatrixAt(i, dummy.matrix);
+      treeTransforms.push(dummy.matrix.clone());
     });
     this.group.add(trunkInst);
 
-    // Sculpted 6-lobe angular faceted low-poly crowns (zero flat mushroom caps)
+    const proceduralMeshes = [trunkInst];
+
+    // Sculpted 3-lobe angular faceted low-poly crowns (60 tris/tree, maintaining acacia silhouette)
     buckets.forEach((list, kind) => {
       if (list.length === 0) return;
       const lobes = [];
       const specs = [
-        [0.54, 0.00, 1.38, 0.00, 1.15, 0.86, 1.10, true],
-        [0.44, 0.46, 1.12, 0.16, 1.12, 0.78, 1.06, false],
-        [0.42, -0.44, 1.10, -0.18, 1.08, 0.76, 1.10, true],
-        [0.40, 0.14, 1.16, -0.44, 1.06, 0.78, 1.04, false],
-        [0.40, -0.16, 1.14, 0.44, 1.08, 0.75, 1.06, true],
-        [0.36, kind === 1 ? -0.22 : 0.22, 1.56, kind === 2 ? 0.16 : -0.14, 1.05, 0.88, 1.02, false]
+        [0.54, 0.00, 1.40, 0.00, 1.24, 0.84, 1.18],
+        [0.44, 0.44, 1.14, 0.16, 1.16, 0.76, 1.12],
+        [0.43, -0.42, 1.12, -0.18, 1.14, 0.74, 1.12]
       ];
-      for (const [r, px, py, pz, sx, sy, sz, isIco] of specs) {
-        const g = isIco ? new THREE.IcosahedronGeometry(r, 0) : new THREE.DodecahedronGeometry(r, 0);
+      for (const [r, px, py, pz, sx, sy, sz] of specs) {
+        const g = new THREE.IcosahedronGeometry(r, 0);
         g.scale(sx, sy, sz);
         g.rotateY(kind * 0.9 + px * 1.4);
         g.translate(px, py, pz);
@@ -445,10 +458,9 @@ export class FoliageBuilder {
       const canopyGeo = mergeGeometries(lobes, false);
       lobes.forEach(g => g.dispose());
 
-      const canopyMat = new THREE.MeshStandardMaterial({
-        color: palette[kind],
-        flatShading: true,
-        roughness: 0.86
+      const canopyMat = new THREE.MeshLambertMaterial({
+        color: 0xffffff,
+        flatShading: true
       });
       const inst = new THREE.InstancedMesh(canopyGeo, canopyMat, list.length);
       inst.castShadow = true;
@@ -460,9 +472,18 @@ export class FoliageBuilder {
         dummy.scale.set(t.scale, t.scale, t.scale);
         dummy.updateMatrix();
         inst.setMatrixAt(idx, dummy.matrix);
+
+        const dh = (((idx * 37) % 11) - 5) * 0.005;
+        const dl = (((idx * 53) % 13) - 6) * 0.01;
+        tmpColor.setHex(palette[kind]).offsetHSL(dh, 0, dl);
+        inst.setColorAt(idx, tmpColor);
       });
+      if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
       this.group.add(inst);
+      proceduralMeshes.push(inst);
     });
+
+    this._trySwapInstancedModel('acacia-tree', treeTransforms, proceduralMeshes);
   }
 
   _buildInstancedPalms(palms) {
@@ -499,12 +520,14 @@ export class FoliageBuilder {
 
     const crownInst = new THREE.InstancedMesh(
       crownGeo,
-      new THREE.MeshStandardMaterial({ color: 0x2f7a38, roughness: 0.86, flatShading: true }),
+      new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true }),
       palms.length
     );
     crownInst.castShadow = true;
 
     const dummy = new THREE.Object3D();
+    const tmpColor = new THREE.Color();
+    const palmTransforms = [];
     palms.forEach((p, idx) => {
       dummy.position.set(p.x, getElevation(p.x, p.z) - 0.04, p.z);
       dummy.rotation.set(0, (idx * 1.1) % (Math.PI * 2), 0);
@@ -512,8 +535,17 @@ export class FoliageBuilder {
       dummy.updateMatrix();
       trunkInst.setMatrixAt(idx, dummy.matrix);
       crownInst.setMatrixAt(idx, dummy.matrix);
+      palmTransforms.push(dummy.matrix.clone());
+
+      const dh = (((idx * 29) % 9) - 4) * 0.005;
+      const dl = (((idx * 41) % 11) - 5) * 0.009;
+      tmpColor.setHex(0x2f7a38).offsetHSL(dh, 0, dl);
+      crownInst.setColorAt(idx, tmpColor);
     });
+    if (crownInst.instanceColor) crownInst.instanceColor.needsUpdate = true;
     this.group.add(trunkInst, crownInst);
+
+    this._trySwapInstancedModel('royal-palm', palmTransforms, [trunkInst, crownInst]);
   }
 
   _buildInstancedHedges(hedges) {
@@ -536,7 +568,7 @@ export class FoliageBuilder {
       new THREE.MeshStandardMaterial({ color: 0x5c942a, roughness: 0.86, flatShading: true }),
       hedges.length
     );
-    inst.castShadow = true;
+    inst.castShadow = false;
     inst.receiveShadow = true;
 
     const dummy = new THREE.Object3D();
@@ -553,39 +585,47 @@ export class FoliageBuilder {
   _buildInstancedLamps(lamps) {
     if (lamps.length === 0) return;
 
-    const plinth = new THREE.BoxGeometry(0.13, 0.14, 0.13);
-    plinth.translate(0, 0.06, 0);
-    const pole = new THREE.CylinderGeometry(0.020, 0.030, 0.94, 6);
-    pole.translate(0, 0.50, 0);
-    const arm = new THREE.BoxGeometry(0.28, 0.024, 0.026);
-    arm.translate(0, 0.94, 0);
-    const bTop = new THREE.BoxGeometry(0.16, 0.014, 0.014);
-    bTop.translate(-0.10, 0.78, 0);
-    const bBot = new THREE.BoxGeometry(0.16, 0.014, 0.014);
-    bBot.translate(-0.10, 0.46, 0);
+    // Grounded concrete plinth (-0.22..+0.14) + realistic 1:1 ~6.6m campus lamp pole
+    const plinth = new THREE.BoxGeometry(0.12, 0.36, 0.12);
+    plinth.translate(0, -0.04, 0);
+    const pole = new THREE.CylinderGeometry(0.018, 0.026, 0.64, 6);
+    pole.translate(0, 0.35, 0);
+    const arm = new THREE.BoxGeometry(0.24, 0.022, 0.024);
+    arm.translate(0, 0.66, 0);
+    const bTop = new THREE.BoxGeometry(0.14, 0.012, 0.012);
+    bTop.translate(-0.085, 0.55, 0);
+    const bBot = new THREE.BoxGeometry(0.14, 0.012, 0.012);
+    bBot.translate(-0.085, 0.29, 0);
     const postGeo = mergeGeometries([normGeo(plinth), normGeo(pole), normGeo(arm), normGeo(bTop), normGeo(bBot)], false);
     plinth.dispose(); pole.dispose(); arm.dispose(); bTop.dispose(); bBot.dispose();
 
-    const g1 = new THREE.SphereGeometry(0.048, 6, 5);
-    g1.translate(-0.11, 0.91, 0);
-    const g2 = new THREE.SphereGeometry(0.048, 6, 5);
-    g2.translate(0.11, 0.91, 0);
+    const g1 = new THREE.SphereGeometry(0.042, 6, 5);
+    g1.translate(-0.10, 0.64, 0);
+    const g2 = new THREE.SphereGeometry(0.042, 6, 5);
+    g2.translate(0.10, 0.64, 0);
     const globesGeo = mergeGeometries([normGeo(g1), normGeo(g2)], false);
     g1.dispose(); g2.dispose();
 
-    const bannerGeo = new THREE.PlaneGeometry(0.14, 0.30);
-    bannerGeo.translate(-0.10, 0.62, 0);
+    const bannerGeo = new THREE.PlaneGeometry(0.12, 0.24);
+    bannerGeo.translate(-0.085, 0.42, 0);
 
     const postInst = new THREE.InstancedMesh(
       postGeo,
       new THREE.MeshStandardMaterial({ color: 0x353b42, roughness: 0.68, metalness: 0.25, flatShading: true }),
       lamps.length
     );
-    postInst.castShadow = true;
+    postInst.castShadow = false;
 
+    const globeMat = new THREE.MeshStandardMaterial({
+      color: 0xfef3c7,
+      emissive: 0xfde68a,
+      emissiveIntensity: 0.12,
+      flatShading: true
+    });
+    globeMat.userData = { dynamicNight: true, isStreetLamp: true };
     const globesInst = new THREE.InstancedMesh(
       globesGeo,
-      new THREE.MeshStandardMaterial({ color: 0xfef3c7, emissive: 0xfde68a, emissiveIntensity: 0.26, flatShading: true }),
+      globeMat,
       lamps.length
     );
 
@@ -600,7 +640,7 @@ export class FoliageBuilder {
       }),
       lamps.length
     );
-    bannerInst.castShadow = true;
+    bannerInst.castShadow = false;
 
     const dummy = new THREE.Object3D();
     lamps.forEach((l, idx) => {
@@ -632,7 +672,7 @@ export class FoliageBuilder {
       new THREE.MeshStandardMaterial({ color: 0x8f7e6d, roughness: 0.88, flatShading: true }),
       benches.length
     );
-    inst.castShadow = true;
+    inst.castShadow = false;
     inst.receiveShadow = true;
 
     const dummy = new THREE.Object3D();
@@ -644,5 +684,34 @@ export class FoliageBuilder {
       inst.setMatrixAt(idx, dummy.matrix);
     });
     this.group.add(inst);
+  }
+
+  async _trySwapInstancedModel(name, transforms, proceduralMeshes) {
+    if (typeof window === 'undefined' || transforms.length === 0) return;
+    const model = await loadModelIfPresent(name);
+    if (!model) return;
+
+    const loadedMeshes = [];
+    model.updateMatrixWorld(true);
+    model.traverse((obj) => {
+      if (!obj.isMesh || !obj.geometry) return;
+      const geo = obj.geometry.clone();
+      geo.applyMatrix4(obj.matrixWorld);
+      const inst = new THREE.InstancedMesh(geo, obj.material, transforms.length);
+      inst.castShadow = true;
+      inst.receiveShadow = true;
+      for (let i = 0; i < transforms.length; i++) {
+        inst.setMatrixAt(i, transforms[i]);
+      }
+      inst.instanceMatrix.needsUpdate = true;
+      loadedMeshes.push(inst);
+    });
+
+    if (loadedMeshes.length === 0) return;
+    proceduralMeshes.forEach((m) => {
+      m.visible = false;
+    });
+    loadedMeshes.forEach((m) => this.group.add(m));
+    this.onRequestRender?.();
   }
 }

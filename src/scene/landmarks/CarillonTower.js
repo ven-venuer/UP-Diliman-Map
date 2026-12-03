@@ -39,8 +39,8 @@ export function buildCarillonTower(b) {
   const doorGroundY = getElevation(cx + 0.62, cz);
   parts.addGroundedBox('glassSlate', 0.10, doorGroundY, upperPodY + 0.26, 0.34, cx + 0.56, cz);
 
-  // Lower shaft rising to cantilevered viewing balcony deck (floorY + 1.38)
-  const deckY = floorY + 1.38;
+  // Lower shaft rising to cantilevered viewing balcony deck (floorY + 1.24)
+  const deckY = floorY + 1.24;
   parts.addCylinder('concreteWhite', 0.54, 0.58, deckY - upperPodY + 0.06, 8, cx, (upperPodY + deckY) * 0.5, cz, Math.PI / 8);
 
   // Cantilevered octagonal concrete viewing terrace deck & low parapet rail
@@ -50,8 +50,8 @@ export function buildCarillonTower(b) {
     parts.addBox('concreteWhite', 0.58, 0.13, 0.06, cx + Math.cos(ang) * 0.72, deckY + 0.12, cz + Math.sin(ang) * 0.72, 0, -ang + Math.PI / 2, 0);
   }
 
-  // Main upper tower shaft tapering gently toward open belfry (deckY .. floorY + 3.45)
-  const belfryFloorY = floorY + 3.45;
+  // Main upper tower shaft tapering gently toward open belfry (deckY .. floorY + 3.12)
+  const belfryFloorY = floorY + 3.12;
   const shaftH = belfryFloorY - deckY;
   parts.addCylinder('concreteWhite', 0.42, 0.50, shaftH, 8, cx, deckY + shaftH * 0.5, cz, Math.PI / 8);
 
@@ -64,13 +64,13 @@ export function buildCarillonTower(b) {
 
   // Narrow vertical recessed dark window slots on the 4 cardinal tower faces
   for (const ang of [0, Math.PI / 2, Math.PI, Math.PI * 1.5]) {
-    for (const wy of [floorY + 0.82, floorY + 1.92, floorY + 2.48, floorY + 2.98]) {
+    for (const wy of [floorY + 0.74, floorY + 1.74, floorY + 2.24, floorY + 2.72]) {
       parts.addBox('glassSlate', 0.06, 0.28, 0.12, cx + Math.cos(ang) * 0.44, wy, cz + Math.sin(ang) * 0.44, 0, -ang, 0);
     }
   }
 
-  // Open 8-pier Modernist Belfry Chamber (floorY + 3.45 .. 4.38)
-  const belfryTopY = floorY + 4.38;
+  // Open 8-pier Modernist Belfry Chamber (floorY + 3.12 .. 3.94)
+  const belfryTopY = floorY + 3.94;
   parts.addCylinder('concreteCream', 0.52, 0.46, 0.10, 8, cx, belfryFloorY, cz, Math.PI / 8);
   for (let i = 0; i < 8; i++) {
     const ang = (i / 8) * Math.PI * 2 + Math.PI / 8;
@@ -91,7 +91,7 @@ export function buildCarillonTower(b) {
   // Scalloped octagonal white concrete roof crown + slender top spire finial
   parts.addCylinder('concreteWhite', 0.50, 0.52, 0.15, 8, cx, belfryTopY + 0.05, cz, Math.PI / 8);
   parts.addCylinder('concreteCream', 0.34, 0.46, 0.08, 8, cx, belfryTopY + 0.15, cz, Math.PI / 8);
-  parts.addCylinder('slateStone', 0.015, 0.028, 0.44, 6, cx, belfryTopY + 0.39, cz);
+  parts.addCylinder('slateStone', 0.015, 0.028, 0.38, 6, cx, belfryTopY + 0.36, cz);
 
   return parts.buildGroup('Landmark_CarillonTower', mats);
 }

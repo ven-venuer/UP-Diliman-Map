@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { OSM_DATA } from '../data/campusCatalog.js';
 import { TERRAIN_BOUNDS, getElevation } from '../data/elevation.js';
+import { optimizeStaticGroup } from './SceneOptimizer.js';
 
 const ROAD_BOUNDS = {
   minX: TERRAIN_BOUNDS.minX + 0.65,
@@ -202,7 +203,7 @@ function computeMiterFrames(pts) {
 }
 
 function buildRibbon(rawPts, halfW, yOffset = 0, bridgeLift = 0, lateralOffset = 0) {
-  const pts = subdividePolyline(rawPts, 0.75);
+  const pts = subdividePolyline(rawPts, 1.2);
   if (pts.length < 2) return null;
 
   const { miters, segLens } = computeMiterFrames(pts);
@@ -256,7 +257,7 @@ function buildRibbon(rawPts, halfW, yOffset = 0, bridgeLift = 0, lateralOffset =
 }
 
 function buildEndCap(x, z, radius, yOffset = 0, bridgeLift = 0) {
-  const segs = 8;
+  const segs = 6;
   const cy = getElevation(x, z) + yOffset + bridgeLift;
   const positions = [];
   const uvs = [];
@@ -301,7 +302,7 @@ function pushFlatQuad(positions, cx, cz, dirX, dirZ, halfW, halfL, yOffset) {
 }
 
 function sampleAlongPolyline(rawPts, stepDist, fn) {
-  const pts = subdividePolyline(rawPts, 0.8);
+  const pts = subdividePolyline(rawPts, 2.4);
   if (pts.length < 2) return;
   let nextSample = stepDist * 0.5;
   let accum = 0;
@@ -402,6 +403,35 @@ function buildVehicularIndex(nodes) {
         }
       }
       return false;
+    },
+    nearestRoad(x, z, maxDist = 20) {
+      const rCells = Math.ceil(maxDist / cellSize);
+      const baseCx = Math.floor(x / cellSize);
+      const baseCz = Math.floor(z / cellSize);
+      let bestDistSq = maxDist * maxDist;
+      let best = null;
+      for (let cx = baseCx - rCells; cx <= baseCx + rCells; cx++) {
+        for (let cz = baseCz - rCells; cz <= baseCz + rCells; cz++) {
+          const list = grid.get(`${cx},${cz}`);
+          if (!list) continue;
+          for (const s of list) {
+            const dx = s.bx - s.ax;
+            const dz = s.bz - s.az;
+            const lenSq = dx * dx + dz * dz;
+            if (lenSq < 1e-8) continue;
+            const t = Math.max(0, Math.min(1, ((x - s.ax) * dx + (z - s.az) * dz) / lenSq));
+            const px = s.ax + t * dx;
+            const pz = s.az + t * dz;
+            const dSq = (x - px) * (x - px) + (z - pz) * (z - pz);
+            if (dSq < bestDistSq) {
+              bestDistSq = dSq;
+              const headingDeg = (Math.atan2(dx, -dz) * 180) / Math.PI;
+              best = { x: px, z: pz, headingDeg, dist: Math.sqrt(dSq), roadId: s.roadId };
+            }
+          }
+        }
+      }
+      return best;
     }
   };
 }
@@ -410,8 +440,8 @@ function pushQuadPos(positions, ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz) 
   positions.push(ax, ay, az, bx, by, bz, cx, cy, cz, bx, by, bz, dx, dy, dz, cx, cy, cz);
 }
 
-function buildRaisedStrip(rawPts, innerOff, outerOff, botYOff, topYOff, bridgeLift, skipTest = null) {
-  const pts = subdividePolyline(rawPts, 0.75);
+function buildRaisedStrip(rawPts, innerOff, outerOff, botYOff, topYOff, bridgeLift, skipTest = null, maxStep = 2.4) {
+  const pts = subdividePolyline(rawPts, maxStep);
   if (pts.length < 2) return null;
 
   const { miters } = computeMiterFrames(pts);
@@ -432,7 +462,11 @@ function buildRaisedStrip(rawPts, innerOff, outerOff, botYOff, topYOff, bridgeLi
   for (let i = 0; i < pts.length - 1; i++) {
     const mx = 0.5 * (pts[i][0] + pts[i + 1][0]) + 0.5 * (miters[i][0] + miters[i + 1][0]) * midOff;
     const mz = 0.5 * (pts[i][1] + pts[i + 1][1]) + 0.5 * (miters[i][1] + miters[i + 1][1]) * midOff;
-    const blocked = skipTest ? skipTest(mx, mz) : false;
+    const m0x = pts[i][0] + miters[i][0] * midOff;
+    const m0z = pts[i][1] + miters[i][1] * midOff;
+    const m1x = pts[i + 1][0] + miters[i + 1][0] * midOff;
+    const m1z = pts[i + 1][1] + miters[i + 1][1] * midOff;
+    const blocked = skipTest ? (skipTest(mx, mz) || skipTest(m0x, m0z) || skipTest(m1x, m1z)) : false;
     if (blocked) {
       if (prevDrawn && lastCap) {
         pushQuadPos(positions, ...lastCap.inT, ...lastCap.outT, ...lastCap.inB, ...lastCap.outB);
@@ -548,7 +582,9 @@ export class RoadBuilder {
 
     this.trafficGroup = new THREE.Group();
     this.trafficGroup.name = 'TrafficOverlay';
+    this.trafficGroup.position.y = 0.035;
     this.trafficGroup.visible = false;
+    this.streetViewOverlayMesh = null;
 
     this.roadIndex = buildVehicularIndex(OSM_DATA.roadNodes);
     this._buildOsmRoads();
@@ -557,6 +593,7 @@ export class RoadBuilder {
     this._buildKatipunanFootbridge();
 
     this.group.add(this.trafficGroup);
+    optimizeStaticGroup(this.group);
     this.scene.add(this.group);
   }
 
@@ -609,16 +646,16 @@ export class RoadBuilder {
         const bridgeLift = isPerimeterBridge ? 0.45 : road.bridge ? 0.05 : 0;
 
         if (isWalk) {
-          const g = buildRibbon(pts, w * 0.5, 0.068, bridgeLift);
+          const g = buildRibbon(pts, w * 0.5, 0.08, bridgeLift);
           if (g) {
             walkGeos.push(g);
-            walkGeos.push(buildEndCap(pts[0][0], pts[0][1], w * 0.5, 0.068, bridgeLift));
-            walkGeos.push(buildEndCap(pts[pts.length - 1][0], pts[pts.length - 1][1], w * 0.5, 0.068, bridgeLift));
+            walkGeos.push(buildEndCap(pts[0][0], pts[0][1], w * 0.5, 0.08, bridgeLift));
+            walkGeos.push(buildEndCap(pts[pts.length - 1][0], pts[pts.length - 1][1], w * 0.5, 0.08, bridgeLift));
           }
         } else {
           const halfW = w * 0.5;
           const isMajor = road.hw === 'primary' || road.hw === 'secondary' || road.hw === 'trunk';
-          const yOff = isMajor ? 0.095 : 0.085;
+          const yOff = isMajor ? 0.11 : 0.10;
           const roadGeo = buildRibbon(pts, halfW, yOff, bridgeLift);
           if (roadGeo) {
             const bucket = isMajor ? majorGeos : streetGeos;
@@ -628,18 +665,45 @@ export class RoadBuilder {
           }
 
           // 3D raised continuous concrete sidewalks & curbs bordering streets (with intersection/parking curb cuts)
-          if (bridgeLift < 0.1) {
+          const isOffCampusAlley =
+            (Math.abs(pts[0][0]) > 95 || Math.abs(pts[0][1]) > 85) &&
+            !isMajor &&
+            road.hw !== 'tertiary';
+          if (bridgeLift < 0.1 && !isOffCampusAlley) {
             const isService = road.hw === 'service';
             const stripW = isService ? 0.09 : 0.24;
             const topOff = isService ? yOff + 0.025 : yOff + 0.035;
-            const botOff = yOff - 0.04;
-            const skipTest = (mx, mz) =>
+            const botOff = yOff - 0.14;
+            const baseSkip = (mx, mz) =>
               isQhInterior(mx, mz) ||
-              this.roadIndex.hitsOtherRoad(mx, mz, road.id, -0.01) ||
+              this.roadIndex.hitsOtherRoad(mx, mz, road.id, 0.12) ||
+              this.roadIndex.inParking(mx, mz);
+
+            const serviceSkip = (mx, mz) =>
+              isQhInterior(mx, mz) ||
+              this.roadIndex.hitsOtherRoad(mx, mz, road.id, 0.18) ||
               this.roadIndex.inParking(mx, mz);
 
             for (const side of [-1, 1]) {
-              const sGeo = buildRaisedStrip(pts, side * halfW, side * (halfW + stripW), botOff, topOff, bridgeLift, skipTest);
+              const isVsbSide = road.id === 'way-1533358915' && side === 1;
+              const skipTest = isVsbSide
+                ? (mx, mz) =>
+                    baseSkip(mx, mz) ||
+                    (mz >= -11.42 && mz <= -10.48) ||
+                    (mz >= -17.35 && mz <= -16.40)
+                : isService
+                  ? serviceSkip
+                  : baseSkip;
+              const sGeo = buildRaisedStrip(
+                pts,
+                side * halfW,
+                side * (halfW + stripW),
+                botOff,
+                topOff,
+                bridgeLift,
+                skipTest,
+                isVsbSide || isService ? 0.25 : 0.85
+              );
               if (sGeo) {
                 if (isService) roadCurbGeos.push(sGeo);
                 else sidewalkGeos.push(sGeo);
@@ -714,7 +778,7 @@ export class RoadBuilder {
           map: this.textures.asphalt.map,
           bumpMap: this.textures.asphalt.bumpMap,
           bumpScale: 0.02,
-          color: 0x4b535d,
+          color: 0x646b73,
           roughness: 0.88,
           polygonOffset: true,
           polygonOffsetFactor: -3,
@@ -734,7 +798,7 @@ export class RoadBuilder {
           map: this.textures.asphalt.map,
           bumpMap: this.textures.asphalt.bumpMap,
           bumpScale: 0.025,
-          color: 0x525a64,
+          color: 0x6c737c,
           roughness: 0.84,
           polygonOffset: true,
           polygonOffsetFactor: -4,
@@ -747,6 +811,26 @@ export class RoadBuilder {
       majorGeos.forEach(g => g.dispose());
     }
 
+    const svGeos = [...twoWayOverlay, ...oneWayOverlay];
+    if (svGeos.length > 0) {
+      this.streetViewOverlayMesh = new THREE.Mesh(
+        mergeGeometries(svGeos, false),
+        new THREE.MeshBasicMaterial({
+          color: 0x00b4d8,
+          transparent: true,
+          opacity: 0.85,
+          depthWrite: false,
+          polygonOffset: true,
+          polygonOffsetFactor: -6,
+          polygonOffsetUnits: -6,
+          side: THREE.DoubleSide
+        })
+      );
+      this.streetViewOverlayMesh.visible = false;
+      this.streetViewOverlayMesh.renderOrder = 4;
+      this.scene.add(this.streetViewOverlayMesh);
+    }
+
     if (twoWayOverlay.length > 0) {
       const m = new THREE.Mesh(
         mergeGeometries(twoWayOverlay, false),
@@ -754,6 +838,10 @@ export class RoadBuilder {
           color: 0xf59e0b,
           emissive: 0xd97706,
           emissiveIntensity: 0.25,
+          depthWrite: false,
+          polygonOffset: true,
+          polygonOffsetFactor: -5,
+          polygonOffsetUnits: -5,
           side: THREE.DoubleSide
         })
       );
@@ -768,6 +856,10 @@ export class RoadBuilder {
           color: 0x22c55e,
           emissive: 0x16a34a,
           emissiveIntensity: 0.3,
+          depthWrite: false,
+          polygonOffset: true,
+          polygonOffsetFactor: -5,
+          polygonOffsetUnits: -5,
           side: THREE.DoubleSide
         })
       );
@@ -778,7 +870,14 @@ export class RoadBuilder {
     if (arrowGeos.length > 0) {
       const m = new THREE.Mesh(
         mergeGeometries(arrowGeos, false),
-        new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide })
+        new THREE.MeshBasicMaterial({
+          color: 0xffffff,
+          depthWrite: false,
+          polygonOffset: true,
+          polygonOffsetFactor: -7,
+          polygonOffsetUnits: -7,
+          side: THREE.DoubleSide
+        })
       );
       this.trafficGroup.add(m);
       arrowGeos.forEach(g => g.dispose());
@@ -926,9 +1025,8 @@ export class RoadBuilder {
 
   _buildRoadMarkings() {
     const whitePositions = [];
+    const whiteLineGeos = [];
     const greenBikeGeos = [];
-    const tealBikeGeos = [];
-    const redJoggerGeos = [];
     const yellowPositions = [];
     const darkPositions = [];
 
@@ -990,12 +1088,26 @@ export class RoadBuilder {
           sampleAlongPolyline(mPts, 0.78, (cx, cz, dx, dz) => {
             pushFlatQuad(whitePositions, cx, cz, dx, dz, 0.020, 0.21, markY);
           });
-          // Parallel UP teal-blue bike lane + red jogger stripe along Academic Oval (outside Oblation roundabout junction)
+          // Inner (Sunken Garden / Lagoon) green bike/jogger stripe + white inner shoulder + outer white edge line
           if (isOval) {
-            const gStripe = buildRibbon(mPts, 0.042, markY, 0, 0.34);
-            const rStripe = buildRibbon(mPts, 0.042, markY, 0, 0.44);
-            if (gStripe) tealBikeGeos.push(gStripe);
-            if (rStripe) redJoggerGeos.push(rStripe);
+            const gStripe = buildRibbon(mPts, 0.028, markY, 0, -0.34);
+            const innerWhite = buildRibbon(mPts, 0.016, markY, 0, -0.44);
+            if (gStripe) greenBikeGeos.push(gStripe);
+            if (innerWhite) whiteLineGeos.push(innerWhite);
+            if (road.id === 'way-1533358915') {
+              const dense = subdividePolyline(mPts, 0.25);
+              const vsbSouthCut = { minX: 48, maxX: 52, minZ: -11.42, maxZ: -10.48 };
+              const vsbNorthCut = { minX: 48, maxX: 52, minZ: -17.35, maxZ: -16.40 };
+              for (const r1 of splitOutsideBox(dense, vsbSouthCut)) {
+                for (const r2 of splitOutsideBox(r1, vsbNorthCut)) {
+                  const outerSeg = buildRibbon(r2, 0.016, markY, 0, 0.44);
+                  if (outerSeg) whiteLineGeos.push(outerSeg);
+                }
+              }
+            } else {
+              const outerWhite = buildRibbon(mPts, 0.016, markY, 0, 0.44);
+              if (outerWhite) whiteLineGeos.push(outerWhite);
+            }
           }
         }
       }
@@ -1032,6 +1144,39 @@ export class RoadBuilder {
           if (this.roadIndex.inParking(kx, kz)) return;
           const bucket = idx % 2 === 0 ? yellowPositions : darkPositions;
           pushFlatQuad(bucket, kx, kz, dx, dz, 0.044, 0.18, 0.112);
+        });
+      }
+    }
+
+    // Yellow-black painted curbs flanking VSB North/South car driveway mouths along East Osmeña Ave (`way-1533358915`)
+    const vsbOvalRoad = (OSM_DATA.roads || []).find(r => r.id === 'way-1533358915');
+    if (vsbOvalRoad) {
+      const pts = vsbOvalRoad.nodes.map(id => nodes[id]).filter(Boolean);
+      if (pts.length >= 2) {
+        sampleAlongPolyline(pts, 0.065, (cx, cz, dx, dz, idx) => {
+          const onIslandTips =
+            (cz >= -16.40 && cz <= -15.90) ||
+            (cz >= -12.00 && cz <= -11.42);
+          const onOuterMouths =
+            (cz >= -10.48 && cz <= -9.85) ||
+            (cz >= -18.25 && cz <= -17.35);
+          if (!onIslandTips && !onOuterMouths) return;
+          const nx = -dz;
+          const nz = dx;
+          const kx = cx + nx * 0.548;
+          const kz = cz + nz * 0.548;
+          const bucket = idx % 2 === 0 ? yellowPositions : darkPositions;
+          pushFlatQuad(bucket, kx, kz, dx, dz, 0.022, 0.030, 0.124);
+        });
+      }
+      // Narrow diagonal yellow-black flared curbs wrapping the South island nose & South driveway outer edge
+      for (const flarePts of [
+        [[50.16, -11.42], [50.42, -11.36], [50.66, -11.42]],
+        [[50.18, -10.48], [50.56, -10.72], [51.08, -10.95]]
+      ]) {
+        sampleAlongPolyline(flarePts, 0.065, (cx, cz, dx, dz, idx) => {
+          const bucket = idx % 2 === 0 ? yellowPositions : darkPositions;
+          pushFlatQuad(bucket, cx, cz, dx, dz, 0.020, 0.030, 0.112);
         });
       }
     }
@@ -1074,25 +1219,18 @@ export class RoadBuilder {
       this.group.add(m);
     }
 
+    if (whiteLineGeos.length > 0) {
+      const m = new THREE.Mesh(mergeGeometries(whiteLineGeos, false), new THREE.MeshStandardMaterial({ ...markPolyOpts, color: 0xf1f5f9 }));
+      m.receiveShadow = true;
+      this.group.add(m);
+      whiteLineGeos.forEach(g => g.dispose());
+    }
+
     if (greenBikeGeos.length > 0) {
       const m = new THREE.Mesh(mergeGeometries(greenBikeGeos, false), new THREE.MeshStandardMaterial({ ...markPolyOpts, color: 0x16a34a }));
       m.receiveShadow = true;
       this.group.add(m);
       greenBikeGeos.forEach(g => g.dispose());
-    }
-
-    if (tealBikeGeos.length > 0) {
-      const m = new THREE.Mesh(mergeGeometries(tealBikeGeos, false), new THREE.MeshStandardMaterial({ ...markPolyOpts, color: 0x0284c7 }));
-      m.receiveShadow = true;
-      this.group.add(m);
-      tealBikeGeos.forEach(g => g.dispose());
-    }
-
-    if (redJoggerGeos.length > 0) {
-      const m = new THREE.Mesh(mergeGeometries(redJoggerGeos, false), new THREE.MeshStandardMaterial({ ...markPolyOpts, color: 0xb91c1c }));
-      m.receiveShadow = true;
-      this.group.add(m);
-      redJoggerGeos.forEach(g => g.dispose());
     }
 
     const curbCountY = yellowPositions.length / 3;
@@ -1140,25 +1278,80 @@ export class RoadBuilder {
   }
 
   _buildKatipunanFootbridge() {
-    // Only build raised steel pedestrian overpasses for real perimeter arterial highways (Katipunan / Commonwealth)
+    // Build raised steel pedestrian overpasses for real arterial highway crossings (Katipunan / Commonwealth / C.P. Garcia)
     const footbridges = OSM_DATA.roads.filter(r => r.bridge && PEDESTRIAN_HW.has(r.hw));
-    const canopyMat = new THREE.MeshStandardMaterial({ color: 0x7b1113, roughness: 0.65 });
-    const steelMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.4, roughness: 0.5 });
+    const highwaySegs = [];
+    for (const r of OSM_DATA.roads) {
+      if (r.hw !== 'primary' && r.hw !== 'trunk') continue;
+      for (let i = 0; i < r.nodes.length - 1; i++) {
+        const p0 = OSM_DATA.roadNodes[r.nodes[i]];
+        const p1 = OSM_DATA.roadNodes[r.nodes[i + 1]];
+        if (p0 && p1) highwaySegs.push([p0[0], p0[1], p1[0], p1[1]]);
+      }
+    }
 
+    const segsIntersect = (ax, az, bx, bz, cx, cz, dx, dz) => {
+      const ccw = (p1x, p1z, p2x, p2z, p3x, p3z) => (p3z - p1z) * (p2x - p1x) > (p2z - p1z) * (p3x - p1x);
+      return ccw(ax, az, cx, cz, dx, dz) !== ccw(bx, bz, cx, cz, dx, dz) &&
+             ccw(ax, az, bx, bz, cx, cz) !== ccw(ax, az, bx, bz, dx, dz);
+    };
+    const crossesHighway = (a, b) => {
+      const mx = (a[0] + b[0]) * 0.5;
+      const mz = (a[1] + b[1]) * 0.5;
+      for (const [hx0, hz0, hx1, hz1] of highwaySegs) {
+        if (segsIntersect(a[0], a[1], b[0], b[1], hx0, hz0, hx1, hz1)) return true;
+        if (distToSegSq(mx, mz, hx0, hz0, hx1, hz1) < 1.44) return true;
+      }
+      return false;
+    };
+
+    // Stitch connected OSM bridge segments (e.g., multi-part Commonwealth overpass) into continuous spans
+    const rawSpans = [];
     for (const fb of footbridges) {
       const a = OSM_DATA.roadNodes[fb.nodes[0]];
       const b = OSM_DATA.roadNodes[fb.nodes[fb.nodes.length - 1]];
-      if (!a || !b) continue;
+      if (a && b) rawSpans.push({ a: [...a], b: [...b], used: false });
+    }
+    const stitched = [];
+    const nearPt = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]) < 0.25;
+    for (let i = 0; i < rawSpans.length; i++) {
+      if (rawSpans[i].used) continue;
+      rawSpans[i].used = true;
+      let start = rawSpans[i].a;
+      let end = rawSpans[i].b;
+      let merged = true;
+      while (merged) {
+        merged = false;
+        for (let j = 0; j < rawSpans.length; j++) {
+          if (rawSpans[j].used) continue;
+          const s = rawSpans[j];
+          if (nearPt(end, s.a)) { end = s.b; s.used = true; merged = true; }
+          else if (nearPt(end, s.b)) { end = s.a; s.used = true; merged = true; }
+          else if (nearPt(start, s.b)) { start = s.a; s.used = true; merged = true; }
+          else if (nearPt(start, s.a)) { start = s.b; s.used = true; merged = true; }
+        }
+      }
+      stitched.push([start, end]);
+    }
+
+    const canopyMat = new THREE.MeshStandardMaterial({ color: 0x7b1113, roughness: 0.65, flatShading: true });
+    const steelMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.4, roughness: 0.5, flatShading: true });
+    const concreteMat = new THREE.MeshStandardMaterial({ color: 0xd6d1c7, roughness: 0.88, flatShading: true });
+
+    const placedCenters = [];
+    for (const [a, b] of stitched) {
       const dx = b[0] - a[0];
       const dz = b[1] - a[1];
       const len = Math.hypot(dx, dz);
-      if (len < 1.2 || len > 16) continue;
+      if (len < 2.8 || len > 16) continue;
 
       const midX = (a[0] + b[0]) / 2;
       const midZ = (a[1] + b[1]) / 2;
-      // Never spawn floating elevated beams inside the Academic Oval or outside terrain bounds
-      if (Math.abs(midX) <= 65 && Math.abs(midZ) <= 70) continue;
+      if (Math.abs(midX) <= 60 && Math.abs(midZ) <= 70) continue;
       if (midX < ROAD_BOUNDS.minX + 1 || midX > ROAD_BOUNDS.maxX - 1 || midZ < ROAD_BOUNDS.minZ + 1 || midZ > ROAD_BOUNDS.maxZ - 1) continue;
+      if (!crossesHighway(a, b)) continue;
+      if (placedCenters.some(([px, pz]) => Math.hypot(px - midX, pz - midZ) < 2.5)) continue;
+      placedCenters.push([midX, midZ]);
 
       const yA = getElevation(a[0], a[1]);
       const yB = getElevation(b[0], b[1]);
@@ -1170,25 +1363,79 @@ export class RoadBuilder {
       g.position.set(midX, baseY, midZ);
       g.rotation.y = angle;
 
-      const deck = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.14, len), steelMat);
-      deck.position.y = 0.82;
+      const deckY = 0.82;
+      const deckW = 0.72;
+      const roofY = 1.24;
+
+      // Deck slab + side curbs
+      const deck = new THREE.Mesh(new THREE.BoxGeometry(deckW, 0.12, len), steelMat);
+      deck.position.y = deckY;
       deck.castShadow = true;
+      deck.receiveShadow = true;
       g.add(deck);
 
-      const roof = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.1, len), canopyMat);
-      roof.position.y = 1.25;
-      roof.castShadow = true;
-      g.add(roof);
+      // Side safety guardrails + rhythmic vertical truss/roof posts
+      const railPosts = Math.max(3, Math.round(len / 0.85) + 1);
+      for (const sx of [-0.33, 0.33]) {
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.03, len), steelMat);
+        rail.position.set(sx, deckY + 0.18, 0);
+        g.add(rail);
+        for (let i = 0; i < railPosts; i++) {
+          const pz = -len * 0.48 + (i / (railPosts - 1)) * (len * 0.96);
+          const post = new THREE.Mesh(new THREE.BoxGeometry(0.04, roofY - deckY, 0.04), steelMat);
+          post.position.set(sx, (deckY + roofY) * 0.5, pz);
+          post.castShadow = true;
+          g.add(post);
+        }
+      }
 
-      // Grounded support piers at both ends reaching down into terrain
-      const legBotLocal = minY - baseY - 0.6;
-      const legTopLocal = 1.25;
-      const legH = legTopLocal - legBotLocal;
-      for (const endZ of [-len * 0.44, len * 0.44]) {
-        const pier = new THREE.Mesh(new THREE.BoxGeometry(0.24, legH, 0.24), steelMat);
-        pier.position.set(0, legBotLocal + legH / 2, endZ);
-        pier.castShadow = true;
-        g.add(pier);
+      // Pitched maroon canopy roof + steel fascia beam
+      const fascia = new THREE.Mesh(new THREE.BoxGeometry(deckW + 0.12, 0.05, len + 0.08), steelMat);
+      fascia.position.y = roofY;
+      fascia.castShadow = true;
+      g.add(fascia);
+
+      const slopeW = (deckW + 0.18) * 0.54;
+      const ridgeH = 0.12;
+      const slopeAng = Math.atan2(ridgeH, slopeW);
+      for (const side of [-1, 1]) {
+        const slope = new THREE.Mesh(new THREE.BoxGeometry(slopeW, 0.03, len + 0.10), canopyMat);
+        slope.position.set(side * slopeW * 0.45, roofY + 0.02 + ridgeH * 0.5, 0);
+        slope.rotation.z = -side * slopeAng;
+        slope.castShadow = true;
+        g.add(slope);
+      }
+
+      // Grounded twin concrete/steel support piers & descending staircase flights at both ends
+      const legBotLocal = minY - baseY - 0.8;
+      const legH = deckY - legBotLocal;
+      for (const endSign of [-1, 1]) {
+        const endZ = endSign * len * 0.44;
+        for (const sx of [-0.24, 0.24]) {
+          const pier = new THREE.Mesh(new THREE.BoxGeometry(0.14, legH, 0.14), concreteMat);
+          pier.position.set(sx, legBotLocal + legH * 0.5, endZ);
+          pier.castShadow = true;
+          g.add(pier);
+        }
+        const crossBeam = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.10, 0.14), steelMat);
+        crossBeam.position.set(0, deckY - 0.08, endZ);
+        g.add(crossBeam);
+
+        // Grounded stair flight descending from deck end down to terrain
+        const stairSteps = 6;
+        const stairRun = 0.95;
+        const endTerrainLocal = (endSign < 0 ? yA : yB) - baseY;
+        const stepDrop = (deckY - endTerrainLocal + 0.12) / stairSteps;
+        for (let s = 1; s <= stairSteps; s++) {
+          const sz = endSign * (len * 0.48 + (s / stairSteps) * stairRun);
+          const syTop = deckY - s * stepDrop * 0.85;
+          const syBot = endTerrainLocal - 0.35;
+          const sh = Math.max(0.12, syTop - syBot);
+          const stepMesh = new THREE.Mesh(new THREE.BoxGeometry(0.54, sh, stairRun / stairSteps + 0.04), concreteMat);
+          stepMesh.position.set(0, syBot + sh * 0.5, sz);
+          stepMesh.castShadow = true;
+          g.add(stepMesh);
+        }
       }
 
       this.group.add(g);
@@ -1197,5 +1444,16 @@ export class RoadBuilder {
 
   setTrafficOverlay(visible) {
     this.trafficGroup.visible = visible;
+  }
+
+  setStreetViewOverlay(visible, flatMode = false) {
+    if (!this.streetViewOverlayMesh) return;
+    this.streetViewOverlayMesh.visible = visible;
+    this.streetViewOverlayMesh.scale.y = flatMode ? 0.001 : 1;
+    this.streetViewOverlayMesh.position.y = flatMode ? 0.04 : 0.055;
+  }
+
+  findNearestRoad(x, z, maxDist = 20) {
+    return this.roadIndex.nearestRoad(x, z, maxDist);
   }
 }
